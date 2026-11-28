@@ -54,5 +54,5 @@ Debajo del tramo superior de la banda va una **tabla de balso de 3 mm, lisa**, e
 ## 6. Prueba antes de cablear todo
 
 1. Banda sola con el motor a 5 V directo: ¿gira centrada durante 5 minutos?
-2. Agregar el L298N y el ESP32: `CFG;pwm_banda=120` y subir hasta que la moto avance sin saltos.
+2. Agregar el L298N y el Arduino: `CFG;pwm_banda=120` y subir hasta que la moto avance sin saltos.
 3. Poner cada IR y ajustar su potenciómetro azul para que detecte la moto a 1–2 cm, pero no la guía del frente.

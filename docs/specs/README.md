@@ -4,12 +4,12 @@ Las specs son el **contrato** entre las partes del sistema. Si algo cambia, se a
 
 | Spec | Qué define |
 |---|---|
-| [firmware.md](firmware.md) | Entorno exacto de Arduino IDE, reglas para que compile, errores de carga comunes y criterios de aceptación del ESP32 |
-| [protocolo_serial.md](protocolo_serial.md) | Comandos y eventos entre el ESP32 y el PC |
+| [firmware.md](firmware.md) | Entorno exacto de Arduino IDE, reglas para que compile, errores de carga comunes y criterios de aceptación del firmware (placa UNO+WiFi) |
+| [protocolo_serial.md](protocolo_serial.md) | Comandos y eventos entre el Arduino y el PC |
 | [puente.md](puente.md) | API REST, Socket.IO y comportamiento del puente y del panel |
 | [datos.md](datos.md) | Documentos de MongoDB, respaldo local y cómo crear Atlas |
 
-Documentos relacionados: `hardware/conexiones_esp32.md` (pines y alimentación) y `hardware/construccion_banda.md`.
+Documentos relacionados: `hardware/conexiones_uno.md` (pines y alimentación) y `hardware/construccion_banda.md`.
 
 ## Flujo de trabajo con Claude
 

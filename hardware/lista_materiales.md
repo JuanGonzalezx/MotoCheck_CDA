@@ -6,7 +6,7 @@ Estado al 13 de noviembre de 2026. Precios aproximados en Manizales y en tiendas
 
 | Componente | Cant. | Uso |
 |---|---|---|
-| ESP32 DevKit | 1 | Controlador |
+| Placa **UNO+WiFi R3** (ATmega328P + ESP8266, USB CH340) | 1 | Controlador (el ESP8266 queda para WiFi futuro) |
 | Regulador de tensión (LM2596 o similar) | 1 | 5 V para servos y sensores |
 | Servo SG90 | 3 | Brazos de fotocelda, gases y rodillo |
 | Sensor IR de obstáculo (FC-51) | 2 | Posición en las estaciones |
@@ -25,8 +25,8 @@ Estado al 13 de noviembre de 2026. Precios aproximados en Manizales y en tiendas
 | 3 | **Adaptador 9 V 2 A** (plug 5,5 mm) + jack hembra | 1 | Potencia para motores y regulador | 15–20k |
 | 4 | **Servo SG90** adicional | 1 | Brazo de la sonda DS18B20 (4.º servo) | 8k |
 | 5 | **Sensor IR FC-51** adicional | 2 | Completar uno por estación (4 en total) | 2 × 4k |
-| 6 | **LEDs de 5 mm** verdes y rojos + resistencias de **220 Ω** | 4 + 4 + 8 | Semáforo de las 4 estaciones | 3k |
-| 7 | Resistencias **10 kΩ ×4, 20 kΩ ×1 (o 2×10k en serie), 4,7 kΩ ×1** | — | LDR, divisor del MQ-2, pull-up del Hall y del DS18B20 | 2k |
+| 6 | **LEDs de 5 mm** + resistencias de **220 Ω** | 3 (verde, rojo, amarillo) o 8 con 74HC595 | Semáforo (ver `conexiones_uno.md`) | 3k |
+| 7 | Resistencias **10 kΩ ×2, 4,7 kΩ ×1** (a 5 V ya no hace falta el divisor del MQ-2) | — | LDR, pull-up del Hall y del DS18B20 | 1k |
 | 8 | **Imanes de neodimio** de 3–5 mm | 3 | En el rin de la rueda (uno por vuelta) | 3k |
 | 9 | **Lámina de balso** de 3 mm y de 5 mm + **listones de balso** de 10×10 mm | 2 + 2 + 4 | Soportes, brazos, guías y cámara oscura | 15–20k |
 | 10 | **Base rígida: MDF o triplex de 9 mm, 100 × 25 cm** | 1 | Chasis. El balso solo, a 1 m de largo, se flexiona y desalinea la banda | 10–15k |
@@ -45,7 +45,7 @@ Estado al 13 de noviembre de 2026. Precios aproximados en Manizales y en tiendas
 Opcionales que mejoran la nota:
 
 - **MLX90614 (GY-906), unos 40k:** temperatura sin contacto, como en el diseño original. Si se compra, no hace falta el 4.º servo.
-- **Tira WS2812 (8 LEDs), unos 10k:** reemplaza los 8 LEDs y libera 7 pines.
+- **Registro 74HC595, unos 2k:** con 3 pines maneja 8 LEDs (verde y rojo por estación). Se activa con `USAR_74HC595 1` en `pines.h`.
 - **LCD 16×2 con I2C, unos 15k:** muestra la placa y el estado en la maqueta.
 
 ## Dónde buscar

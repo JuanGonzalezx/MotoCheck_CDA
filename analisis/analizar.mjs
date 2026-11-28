@@ -2,7 +2,7 @@
 // Lee las inspecciones guardadas por el puente y las hojas manuales de analisis/datos/,
 // y escribe analisis/resultados/resultados.json y resultados.md.
 //
-//   node analisis/analizar.mjs                       solo datos reales (origen esp32)
+//   node analisis/analizar.mjs                       solo datos reales (origen distinto de simulador)
 //   node analisis/analizar.mjs --incluir-simulador   prueba el análisis con datos simulados
 //   node analisis/analizar.mjs --inspecciones ruta.jsonl
 //
@@ -239,13 +239,13 @@ function informe(res, meta) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const { ruta, docs: todas } = leerInspecciones();
-  const docs = todas.filter((d) => incluirSimulador || d.origen === "esp32");
+  const docs = todas.filter((d) => incluirSimulador || d.origen !== "simulador");
   const hoja = (n) => leerCsv(path.join(DIR, "datos", n));
   const hojas = { p1: hoja("p1_parada.csv"), p2: hoja("p2_calibracion_ldr.csv"), p4: hoja("p4_temperatura.csv"),
     p4r: hoja("p4_respuesta.csv"), p5: hoja("p5_gases.csv"), p6: hoja("p6_rpm.csv"), p9: hoja("p9_fallas.csv") };
   const resultados = analizar({ docs, hojas });
   const meta = { generado: new Date().toISOString(), ruta: ruta && path.relative(RAIZ, ruta), n_inspecciones: docs.length,
-    origenes: [...new Set(docs.map((d) => d.origen))], advertencia_simulado: docs.some((d) => d.origen !== "esp32") };
+    origenes: [...new Set(docs.map((d) => d.origen))], advertencia_simulado: docs.some((d) => d.origen === "simulador") };
   const salida = path.join(DIR, "resultados");
   fs.mkdirSync(salida, { recursive: true });
   fs.writeFileSync(path.join(salida, "resultados.json"), JSON.stringify({ meta, resultados }, null, 2));

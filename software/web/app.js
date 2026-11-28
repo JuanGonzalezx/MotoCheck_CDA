@@ -140,8 +140,8 @@ function aplicarFase(fase, estacion) {
 
 function pintarIndicadores() {
   const c = estado?.conexion, a = estado?.almacen;
-  $("#ind-esp32").textContent = c?.modo === "simulado" ? "ESP32 simulado" : c?.conectado ? `ESP32 · ${c.descripcion}` : "ESP32 desconectado";
-  $("#punto-esp32").className = `punto ${c?.conectado ? (c.modo === "simulado" ? "aviso" : "ok") : "falla"}`;
+  $("#ind-ctrl").textContent = c?.modo === "simulado" ? "Arduino simulado" : c?.conectado ? `Arduino · ${c.descripcion}` : "Arduino desconectado";
+  $("#punto-ctrl").className = `punto ${c?.conectado ? (c.modo === "simulado" ? "aviso" : "ok") : "falla"}`;
   if (a?.tipo === "mongodb") {
     $("#ind-nube").textContent = a.conectado ? `MongoDB Atlas${a.pendientes ? ` · ${a.pendientes} pendientes` : ""}` : "Atlas sin conexión (guardando local)";
     $("#punto-nube").className = `punto ${a.conectado ? "ok" : "falla"}`;
@@ -321,8 +321,8 @@ $("#btn-leer").addEventListener("click", () => api("/api/leer", { method: "POST"
 // ---------- tiempo real ----------
 // Si la página se abrió como archivo (sin el puente), no hay Socket.IO ni API.
 if (typeof io === "undefined") {
-  $("#ind-esp32").textContent = "Sin puente: ejecute npm run simular";
-  $("#punto-esp32").className = "punto falla";
+  $("#ind-ctrl").textContent = "Sin puente: ejecute npm run simular";
+  $("#punto-ctrl").className = "punto falla";
   aviso("El panel debe abrirse desde el puente: cd software/puente && npm run simular → http://localhost:3000", true);
 }
 const socket = typeof io === "undefined" ? { on() {} } : io();
@@ -348,7 +348,7 @@ socket.on("evento", (ev) => {
   }
   if (ev.evt === "prueba") aplicarPrueba(ev);
   if (ev.evt === "estado") aplicarFase(ev.fase, ev.estacion);
-  if (ev.evt === "rechazado") aviso(`El ESP32 rechazó el comando: ${ev.motivo}`, true);
+  if (ev.evt === "rechazado") aviso(`El Arduino rechazó el comando: ${ev.motivo}`, true);
   pintarEstaciones();
 });
 socket.on("inspeccion", (doc) => {
@@ -356,8 +356,8 @@ socket.on("inspeccion", (doc) => {
   if ($("#vista-historial").classList.contains("activa")) cargarHistorial();
 });
 socket.on("disconnect", () => {
-  $("#ind-esp32").textContent = "Puente desconectado";
-  $("#punto-esp32").className = "punto falla";
+  $("#ind-ctrl").textContent = "Puente desconectado";
+  $("#punto-ctrl").className = "punto falla";
 });
 
 reiniciarEstaciones();

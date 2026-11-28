@@ -1,4 +1,4 @@
-// Conexión con el ESP32 por USB serial, con reconexión automática.
+// Conexión con el Arduino (placa UNO+WiFi) por USB serial, con reconexión automática.
 // Emite: "linea" (texto recibido), "abierto", "cerrado", "aviso" (mensaje).
 import { EventEmitter } from "node:events";
 import { SerialPort } from "serialport";

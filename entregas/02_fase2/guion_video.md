@@ -18,4 +18,4 @@ La guía de presentaciones de la profe pide videos de **3 minutos como máximo**
 - Buena luz en la maqueta, pero **la cámara oscura del faro debe quedar a la sombra**: si no, falla la prueba del faro.
 - Grabar varias tomas de cada estación y elegir la mejor.
 - Activar el audio del buzzer: el pitido de aprobado o rechazado da ritmo al video.
-- No mostrar el simulador. En la esquina del panel debe verse **"ESP32 · COM…"**, no "ESP32 simulado".
+- No mostrar el simulador. En la esquina del panel debe verse **"Arduino · COM…"**, no "Arduino simulado".

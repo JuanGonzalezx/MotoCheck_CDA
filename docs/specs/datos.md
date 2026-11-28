@@ -13,7 +13,7 @@ Un documento por moto que entra a la línea, sin importar cómo termine.
   resultado: "aprobada",       // aprobada | rechazada | error | detenida
   aprobada: true,
   inicio: ISODate, fin: ISODate,
-  duracion_ms: 41230,          // la mide el ESP32 (en error o detenida, la mide el puente)
+  duracion_ms: 41230,          // la mide el Arduino (en error o detenida, la mide el puente)
   linea_base: { luz_mv: 120, gas_mv: 410 },
   pruebas: [                   // en el orden de las estaciones; puede tener menos de 4 si hubo error
     { tipo: "luz",  valor: 1650, base: 120, unidad: "mV", min: 900, ok: true, n: 30, ts: ISODate },
@@ -23,8 +23,8 @@ Un documento por moto que entra a la línea, sin importar cómo termine.
   ],
   motivo: "la moto no llego a la estacion",   // solo en error o detenida
   estacion_error: 3,                          // solo en error
-  origen: "esp32",             // esp32 | simulador. Los datos del artículo se filtran por origen = esp32
-  firmware: "0.2",
+  origen: "controlador",       // controlador | simulador ("esp32" en registros antiguos). El artículo usa todo lo que no sea simulador
+  firmware: "0.3-uno",
   config: { luz_min: 900, … }  // umbrales vigentes en ese momento (trazabilidad)
 }
 ```

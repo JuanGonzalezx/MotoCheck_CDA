@@ -13,7 +13,7 @@ export const CLAVES_CFG = {
   pwm_rodillo: { min: 0, max: 255, defecto: 170, entero: true },
   servo_reposo: { min: 0, max: 180, defecto: 0, entero: true },
   servo_medida: { min: 0, max: 180, defecto: 90, entero: true },
-  luz_min: { min: 0, max: 3300, defecto: 900 },
+  luz_min: { min: 0, max: 5000, defecto: 900 },
   temp_min: { min: -10, max: 125, defecto: 30 },
   temp_max: { min: -10, max: 125, defecto: 60 },
   gas_max: { min: 1, max: 10, defecto: 1.5 },

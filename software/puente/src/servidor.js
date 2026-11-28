@@ -15,7 +15,7 @@ export function crearServidor({ conexion, agregador, almacen, dirWeb, simulador 
   app.use(express.static(dirWeb));
 
   const enviar = (res, linea) => {
-    if (!conexion.escribir(linea)) return res.status(503).json({ error: "El ESP32 no está conectado" });
+    if (!conexion.escribir(linea)) return res.status(503).json({ error: "El Arduino no está conectado" });
     res.status(202).json({ enviado: linea });
   };
 

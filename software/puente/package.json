@@ -1,7 +1,7 @@
 {
   "name": "motocheck-puente",
   "version": "0.2.0",
-  "description": "Puente MotoCheck Lab: puerto serial del ESP32 -> MongoDB Atlas -> panel web en tiempo real",
+  "description": "Puente MotoCheck Lab: puerto serial del Arduino -> MongoDB Atlas -> panel web en tiempo real",
   "type": "module",
   "main": "src/index.js",
   "engines": { "node": ">=20" },

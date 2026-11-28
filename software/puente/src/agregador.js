@@ -1,14 +1,14 @@
-// Convierte el flujo de eventos del ESP32 en el estado de la línea
+// Convierte el flujo de eventos del controlador (Arduino) en el estado de la línea
 // y en un documento por inspección (docs/specs/datos.md).
 import { EventEmitter } from "node:events";
 import { randomUUID } from "node:crypto";
 
 export class Agregador extends EventEmitter {
-  constructor({ origen = "esp32" } = {}) {
+  constructor({ origen = "controlador" } = {}) {
     super();
     this.origen = origen;
     this.linea = { fase: null, estacion: null, firmware: null, actualizado: null };
-    this.config = null;       // última config reportada por el ESP32
+    this.config = null;       // última config reportada por el controlador
     this.lecturas = null;     // última respuesta a LEER
     this.actual = null;       // inspección en curso
     this.basePendiente = null;

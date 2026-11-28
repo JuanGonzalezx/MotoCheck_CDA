@@ -22,7 +22,7 @@ Autores: Juan Diego Rendón Tabares · Juan David Ocampo González.
 MotoCheck_CDA/
 ├── entregas/            Lo que se sube al aula virtual (borrador, fases 1–3, EAiFi)
 ├── simulacion/          Gemelo digital 3D en HTML (aprobado por la profe)
-├── firmware/            ESP32: motocheck_esp32 (línea), motocheck_diagnostico (pruebas), compilar.sh
+├── firmware/            Placa UNO+WiFi: motocheck_uno (línea), motocheck_diagnostico, prueba_servos_uno, compilar.sh
 ├── software/
 │   ├── puente/          Node.js: puerto serial → MongoDB Atlas → Socket.IO (con simulador)
 │   └── web/             Panel web: en vivo, historial, estadísticas, configuración, certificado
@@ -45,7 +45,7 @@ MotoCheck_CDA/
 
 ## Cómo correr cada parte
 
-**Firmware (Arduino IDE).** Instalar el núcleo **esp32 3.3.12** y las librerías **ESP32Servo 3.2.1**, **OneWire 2.3.8** y **DallasTemperature 4.0.6**. Elegir la placa *ESP32 Dev Module*. Todo el detalle y los errores comunes están en [`docs/specs/firmware.md`](docs/specs/firmware.md). Para verificar desde la terminal: `./firmware/compilar.sh`. GitHub Actions también compila el firmware en cada push.
+**Firmware (Arduino IDE).** Placa **UNO+WiFi R3** (lado ATmega328P), con los **DIP 3 y 4 en ON**. Elegir la placa **Arduino Uno** e instalar las librerías **OneWire 2.3.8** y **DallasTemperature 4.0.6** (Servo ya viene con el IDE). Todo el detalle y los errores comunes están en [`docs/specs/firmware.md`](docs/specs/firmware.md). Para verificar desde la terminal: `./firmware/compilar.sh`. GitHub Actions también compila el firmware en cada push.
 
 **Panel web y puente.**
 
@@ -53,6 +53,6 @@ MotoCheck_CDA/
 cd software/puente && npm install && npm run simular   # http://localhost:3000, sin hardware
 ```
 
-Con el ESP32 conectado: [`software/puente/README.md`](software/puente/README.md).
+Con el Arduino conectado: [`software/puente/README.md`](software/puente/README.md).
 
-Comandos y mensajes: [`docs/specs/protocolo_serial.md`](docs/specs/protocolo_serial.md). Conexiones: [`hardware/conexiones_esp32.md`](hardware/conexiones_esp32.md).
+Comandos y mensajes: [`docs/specs/protocolo_serial.md`](docs/specs/protocolo_serial.md). Conexiones: [`hardware/conexiones_uno.md`](hardware/conexiones_uno.md).

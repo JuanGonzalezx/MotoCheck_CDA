@@ -2,7 +2,7 @@
 // Interruptores DIP de la placa: 3 y 4 en ON, los demás en OFF (modo USB <-> ATmega328).
 //
 // Conexión de cada servo (cables macho-macho):
-//   marrón -> GND   ·   rojo -> 5V   ·   naranja -> pin 3, 5, 6 o 9
+//   marrón -> GND   ·   rojo -> 5V   ·   naranja -> pin 3, 9, 10 u 11 (los de pines.h)
 // Con el USB del computador, probar UN servo a la vez (consumen hasta ~600 mA al arrancar).
 //
 // Monitor serie a 115200 baudios, con "Nueva línea":
@@ -11,7 +11,7 @@
 
 #include <Servo.h>
 
-const int PINES[] = {3, 5, 6, 9};
+const int PINES[] = {3, 9, 10, 11};
 const int N_SERVOS = sizeof(PINES) / sizeof(PINES[0]);
 const int PASO_GRADOS = 2;
 const unsigned long PASO_MS = 15;  // velocidad del barrido
@@ -53,7 +53,7 @@ void setup() {
   Serial.setTimeout(50);
   for (int i = 0; i < N_SERVOS; i++) servos[i].attach(PINES[i]);
   moverTodos(0);
-  Serial.println(F("MotoCheck - prueba de servos (UNO). Pines 3, 5, 6 y 9."));
+  Serial.println(F("MotoCheck - prueba de servos (UNO). Pines 3, 9, 10 y 11."));
   Serial.println(F("Comandos: b (barrido) o un angulo de 0 a 180"));
 }
 

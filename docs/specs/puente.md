@@ -1,9 +1,9 @@
 # Spec — Puente PC y panel web
 
-`software/puente` (Node.js) conecta el ESP32 con la nube y con el panel web (`software/web`). Es la capa de supervisión, al estilo de un SCADA.
+`software/puente` (Node.js) conecta el Arduino (placa UNO+WiFi) con la nube y con el panel web (`software/web`). Es la capa de supervisión, al estilo de un SCADA.
 
 ```
-ESP32 ──USB──► ConexionSerial ─┐
+Arduino ─USB─► ConexionSerial ─┐
    (o Simulador)               ├─► parsearLinea ─► Agregador ─► AlmacenMongo / AlmacenArchivo
                                │                       │
                                └──────── Socket.IO ◄───┴──► panel web (HTTP :3000)
@@ -25,7 +25,7 @@ ESP32 ──USB──► ConexionSerial ─┐
 | Método y ruta | Cuerpo | Respuesta |
 |---|---|---|
 | `GET /api/estado` | — | conexión, almacén, línea (fase, estación), config, lecturas, inspección en curso, fallas del simulador |
-| `POST /api/inspecciones` | `{ placa }` | `202` (envía `START;PLACA`) · `400` placa inválida · `409` línea ocupada · `503` ESP32 desconectado |
+| `POST /api/inspecciones` | `{ placa }` | `202` (envía `START;PLACA`) · `400` placa inválida · `409` línea ocupada · `503` Arduino desconectado |
 | `POST /api/stop` | — | `202` (envía `STOP`) |
 | `POST /api/leer` | — | `202` (envía `LEER`; la respuesta llega por Socket.IO) |
 | `GET /api/config` | — | `{ guardada, dispositivo, claves }` |
@@ -41,15 +41,15 @@ ESP32 ──USB──► ConexionSerial ─┐
 | Evento | Contenido |
 |---|---|
 | `estado` | Lo mismo que `GET /api/estado`; se envía al conectarse y en cada cambio |
-| `evento` | Cada mensaje JSON del ESP32, con `ts` |
+| `evento` | Cada mensaje JSON del Arduino, con `ts` |
 | `inspeccion` | El documento guardado al cerrar una inspección |
-| `log` | Líneas del ESP32 que no son JSON |
+| `log` | Líneas del Arduino que no son JSON |
 
 ## Comportamiento (criterios de aceptación)
 
-- **P1.** Si el ESP32 se desconecta, el puente reintenta cada 3 s sin caerse; el panel muestra "ESP32 desconectado".
-- **P2.** Cuando el ESP32 envía `hola` (reinicio), el puente le reenvía los umbrales guardados.
-- **P3.** Toda inspección iniciada termina en un documento (aprobada, rechazada, error o detenida), incluso si el ESP32 se reinicia a mitad del ciclo.
+- **P1.** Si el Arduino se desconecta, el puente reintenta cada 3 s sin caerse; el panel muestra "Arduino desconectado".
+- **P2.** Cuando el Arduino envía `hola` (reinicio), el puente le reenvía los umbrales guardados.
+- **P3.** Toda inspección iniciada termina en un documento (aprobada, rechazada, error o detenida), incluso si el Arduino se reinicia a mitad del ciclo.
 - **P4.** Sin internet, la operación sigue y los datos se sincronizan después (ver [datos.md](datos.md)).
 - **P5.** El panel permite descargar un CSV (separado por `;` y con coma decimal, para Excel en español) con todas las inspecciones, para la sección de Resultados.
 

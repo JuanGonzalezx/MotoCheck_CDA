@@ -60,6 +60,6 @@
   <g stroke="#888" stroke-width="1.5"><line x1="340" y1="380" x2="340" y2="450"/><line x1="620" y1="380" x2="620" y2="450"/><line x1="900" y1="380" x2="900" y2="450"/><line x1="1130" y1="380" x2="1130" y2="450"/></g>
   <g font-size="14" fill="#1a202c">
     <text x="60" y="640">XT: luminosidad (sin clasificar) · TT: temperatura · AT: análisis de gases · ST: velocidad · ZS: interruptor de posición (IR)</text>
-    <text x="60" y="664">ZY: posicionador (servo) · SY: convertidor de velocidad (driver) · M: motor · XL: luz piloto (LED) · UC-001: controlador ESP32 · XA-001: alarma (buzzer)</text>
+    <text x="60" y="664">ZY: posicionador (servo) · SY: convertidor de velocidad (driver) · M: motor · XL: luz piloto (LED) · UC-001: controlador Arduino UNO · XA-001: alarma (buzzer)</text>
   </g>
 </svg>

@@ -1,6 +1,6 @@
-# Compila el firmware del ESP32 en cada push o PR que toque firmware/.
-# Usa exactamente las versiones de docs/specs/firmware.md, igual que Arduino IDE.
-name: Compilar firmware ESP32
+# Compila el firmware de la placa UNO+WiFi (lado ATmega328P = Arduino Uno)
+# en cada push o PR que toque firmware/, con las versiones de docs/specs/firmware.md.
+name: Compilar firmware
 
 on:
   push:
@@ -15,12 +15,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: arduino/setup-arduino-cli@v2
-      - name: Cache del núcleo ESP32 y librerías
+      - name: Cache del núcleo AVR y librerías
         uses: actions/cache@v4
         with:
           path: |
             ~/.arduino15
             ~/Arduino/libraries
-          key: arduino-esp32-3.3.12-${{ hashFiles('firmware/compilar.sh') }}
+          key: arduino-avr-1.8.8-${{ hashFiles('firmware/compilar.sh') }}
       - name: Instalar dependencias fijadas y compilar
         run: ./firmware/compilar.sh --instalar

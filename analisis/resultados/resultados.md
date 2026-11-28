@@ -1,6 +1,6 @@
 # Resultados experimentales MotoCheck Lab
 
-Generado: 2026-11-13T17:45:19.753Z · inspecciones: 0 (sin archivo) · origen: —
+Generado: 2026-11-28T21:40:27.176Z · inspecciones: 0 (sin archivo) · origen: —
 
 | Prueba | Criterio | Estado |
 |---|---|---|

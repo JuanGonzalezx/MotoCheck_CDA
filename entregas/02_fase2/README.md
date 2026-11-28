@@ -25,7 +25,7 @@ Pide: **(4)** datos y registros experimentales · **(5)** secciones de Métodos 
 | `p6_rpm.csv` | Tacómetro óptico, o video en cámara lenta contando vueltas, con PWM de rodillo 130, 170 y 210 | 10 por PWM |
 | `p9_fallas.csv` | Durante una inspección: desconectar un IR, tapar un IR o frenar la banda con la mano; anotar si la línea paró segura (`si` / `no`) | 5 |
 
-4. **Clasificación y tiempo de ciclo (P3, P7, P8)**, desde el panel con el ESP32 real. La condición de cada moto va en el prefijo de la placa:
+4. **Clasificación y tiempo de ciclo (P3, P7, P8)**, desde el panel con el Arduino real. La condición de cada moto va en el prefijo de la placa:
 
 | Placa | Preparación | Cantidad |
 |---|---|---|
@@ -46,6 +46,6 @@ npm install docx@9 --prefix /tmp/docx && NODE_PATH=/tmp/docx/node_modules node g
 
 Los números reales se insertan solos en el artículo; lo que siga en amarillo es lo que todavía falta medir. Si una prueba **no cumple**, no se esconde: se discute en el artículo, porque también es un resultado.
 
-6. Antes de entregar: poner los correos institucionales, la foto de la maqueta (`figuras/fig6_maqueta.png`) y la captura del panel con el ESP32 real (`figuras/fig5_panel_vivo.png`); revisar que no quede nada en amarillo.
+6. Antes de entregar: poner los correos institucionales, la foto de la maqueta (`figuras/fig6_maqueta.png`) y la captura del panel con el Arduino real (`figuras/fig5_panel_vivo.png`); revisar que no quede nada en amarillo.
 
-> ⚠️ El análisis usa **solo** inspecciones con `origen = esp32`. Los datos del simulador nunca deben usarse en el artículo; `--incluir-simulador` existe solo para probar el código.
+> ⚠️ El análisis usa **solo** inspecciones del controlador real (todo lo que no tenga `origen = simulador`). Los datos del simulador nunca deben usarse en el artículo; `--incluir-simulador` existe solo para probar el código.

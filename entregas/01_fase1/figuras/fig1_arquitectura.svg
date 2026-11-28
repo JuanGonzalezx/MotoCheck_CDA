@@ -14,13 +14,13 @@
     <rect x="50" y="259" width="290" height="52" rx="8" fill="#fff" stroke="#2b6cb0"/><text x="65" y="291">AT-301  MQ-2 (gases)</text>
     <rect x="50" y="321" width="290" height="52" rx="8" fill="#fff" stroke="#2b6cb0"/><text x="65" y="353">ST-401  Hall A3144 (RPM)</text>
     <rect x="50" y="383" width="290" height="52" rx="8" fill="#fff" stroke="#2b6cb0"/><text x="65" y="415">ZS-101…401  IR FC-51 ×4</text>
-    <text x="65" y="470" font-size="15" fill="#4a5568">Analógicas: ADC1 (GPIO36, 39)</text>
+    <text x="65" y="470" font-size="15" fill="#4a5568">Analógicas: A0, A1 (10 bits, 0–5 V)</text>
     <text x="65" y="492" font-size="15" fill="#4a5568">Digitales: IR, Hall (interrupción), OneWire</text>
   </g>
 
   <!-- Controlador -->
   <rect x="470" y="170" width="300" height="260" rx="14" fill="#fff7e6" stroke="#c05621" stroke-width="3"/>
-  <text x="620" y="210" text-anchor="middle" font-size="22" font-weight="bold" fill="#c05621">UC-001  ESP32</text>
+  <text x="620" y="210" text-anchor="middle" font-size="22" font-weight="bold" fill="#c05621">UC-001  Arduino UNO</text>
   <g font-size="17" fill="#1a202c" text-anchor="middle">
     <text x="620" y="245">Máquina de estados</text>
     <text x="620" y="272">4 estaciones secuenciales</text>
@@ -37,9 +37,9 @@
     <rect x="900" y="135" width="450" height="52" rx="8" fill="#fff" stroke="#2f855a"/><text x="915" y="167">SY-001 + M-001  Driver L298N + motor de banda</text>
     <rect x="900" y="197" width="450" height="52" rx="8" fill="#fff" stroke="#2f855a"/><text x="915" y="229">SY-401 + M-401  Motor del rodillo de la rueda</text>
     <rect x="900" y="259" width="450" height="52" rx="8" fill="#fff" stroke="#2f855a"/><text x="915" y="291">ZY-101…401  Servos SG90 ×4 (brazos)</text>
-    <rect x="900" y="321" width="450" height="52" rx="8" fill="#fff" stroke="#2f855a"/><text x="915" y="353">XL-101…401  LEDs verde/rojo ×4 estaciones</text>
+    <rect x="900" y="321" width="450" height="52" rx="8" fill="#fff" stroke="#2f855a"/><text x="915" y="353">XL  LEDs verde/rojo (3, u 8 con 74HC595)</text>
     <rect x="900" y="383" width="450" height="52" rx="8" fill="#fff" stroke="#2f855a"/><text x="915" y="415">XA-001  Buzzer (resultado global)</text>
-    <text x="915" y="470" font-size="15" fill="#4a5568">PWM: motores (GPIO25, 26), servos 50 Hz</text>
+    <text x="915" y="470" font-size="15" fill="#4a5568">PWM: motores (D5, D6), servos 50 Hz</text>
     <text x="915" y="492" font-size="15" fill="#4a5568">Alimentación: 9 V → L298N; LM2596 → 5 V servos</text>
   </g>
 
@@ -72,6 +72,6 @@
   <text x="985" y="552" text-anchor="middle" font-size="15" fill="#6b46c1">órdenes del operador (placa, iniciar, umbrales)</text>
   <text x="80" y="640" font-size="17" fill="#1a202c" font-weight="bold">Capas</text>
   <text x="80" y="668" font-size="16" fill="#4a5568">1. Campo: sensores y actuadores</text>
-  <text x="80" y="692" font-size="16" fill="#4a5568">2. Control: ESP32</text>
+  <text x="80" y="692" font-size="16" fill="#4a5568">2. Control: Arduino UNO (ATmega328P)</text>
   <text x="80" y="716" font-size="16" fill="#4a5568">3. Supervisión y nube: PC, Atlas, web</text>
 </svg>

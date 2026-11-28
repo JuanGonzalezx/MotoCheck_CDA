@@ -1,5 +1,5 @@
-// ESP32 virtual: responde a los mismos comandos y emite los mismos eventos que
-// firmware/motocheck_esp32 (docs/specs/protocolo_serial.md), con tiempos reales
+// Arduino virtual: responde a los mismos comandos y emite los mismos eventos que
+// firmware/motocheck_uno (docs/specs/protocolo_serial.md), con tiempos reales
 // divididos por `velocidad`. Sirve para desarrollar el panel sin hardware.
 import { EventEmitter } from "node:events";
 import { configPorDefecto, validarCfg } from "./protocolo.js";
@@ -30,7 +30,7 @@ export class Simulador extends EventEmitter {
   abrir() {
     this.abierto = true;
     setTimeout(() => {
-      this.enviar({ evt: "hola", equipo: "MotoCheck Lab", version: "0.2-sim" });
+      this.enviar({ evt: "hola", equipo: "MotoCheck Lab", version: "0.3-sim" });
       this.enviarConfig();
       this.estado("CALENTANDO", 1);
       setTimeout(() => this.fase === "CALENTANDO" && this.estado("ESPERA", 1), T.calentamiento / this.velocidad);

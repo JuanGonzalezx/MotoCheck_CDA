@@ -1,6 +1,6 @@
 // MotoCheck Lab — puente PC.
 //   npm start            usa SERIAL_PORT del archivo .env
-//   npm run simular      ESP32 virtual, sin hardware
+//   npm run simular      Arduino virtual, sin hardware
 //   npm run puertos      lista los puertos serie disponibles
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,7 +21,7 @@ const log = (...m) => console.log(`[${hora()}]`, ...m);
 
 if (args.includes("--puertos")) {
   const puertos = await listarPuertos();
-  if (!puertos.length) console.log("No se encontró ningún puerto serie. ¿Está conectado el ESP32 con un cable de datos?");
+  if (!puertos.length) console.log("No se encontró ningún puerto serie. ¿Está conectado el Arduino con un cable de datos? (DIP 3 y 4 en ON)");
   for (const p of puertos) console.log(`${p.ruta}\t${p.fabricante}`);
   process.exit(0);
 }
@@ -38,12 +38,12 @@ await almacen.conectar();
 const ea = almacen.estado();
 log(`Almacenamiento: ${ea.tipo}${ea.tipo === "mongodb" ? (ea.conectado ? " (conectado)" : ` (SIN CONEXIÓN: ${ea.error}; se guarda local y se sincroniza después)`) : ` en ${dirDatos}`}`);
 
-const agregador = new Agregador({ origen: simulador ? "simulador" : "esp32" });
+const agregador = new Agregador({ origen: simulador ? "simulador" : "controlador" });
 const dirWeb = path.resolve(RAIZ, "..", "web");
 const { server, io, estado } = crearServidor({ conexion, agregador, almacen, dirWeb, simulador });
 
 conexion.on("abierto", () => { log(`Conectado a ${conexion.descripcion}`); io.emit("estado", estado()); });
-conexion.on("cerrado", () => { log("Conexión con el ESP32 cerrada; reintentando…"); io.emit("estado", estado()); });
+conexion.on("cerrado", () => { log("Conexión con el Arduino cerrada; reintentando…"); io.emit("estado", estado()); });
 conexion.on("aviso", (m) => log(m));
 
 conexion.on("linea", (linea) => {
@@ -58,12 +58,12 @@ conexion.on("linea", (linea) => {
   if (["estado", "inicio", "prueba", "config", "hola", "lecturas", "detenido", "error", "fin"].includes(msg.evt)) {
     io.emit("estado", estado());
   }
-  if (msg.evt === "error" || msg.evt === "rechazado") log(`ESP32: ${msg.evt} — ${msg.motivo}`);
+  if (msg.evt === "error" || msg.evt === "rechazado") log(`Arduino: ${msg.evt} — ${msg.motivo}`);
 });
 
-// Al reiniciar el ESP32 se pierden los umbrales: se reenvían los guardados.
+// Al reiniciar el Arduino se pierden los umbrales: se reenvían los guardados.
 agregador.on("hola", async (msg) => {
-  log(`ESP32 listo (firmware ${msg.version})`);
+  log(`Arduino listo (firmware ${msg.version})`);
   const guardada = await almacen.leerConfig();
   let retraso = 200;
   for (const [clave, valor] of Object.entries(guardada)) {

@@ -1,16 +1,16 @@
-# Spec — Protocolo serial ESP32 ↔ PC (v0.2)
+# Spec — Protocolo serial Arduino ↔ PC (v0.3)
 
-> **Contrato.** Este documento define cómo se hablan el firmware (`firmware/motocheck_esp32`) y el puente (`software/puente`), que lo sigue en `src/protocolo.js`. Si se cambia un mensaje, primero se cambia aquí y luego en los dos lados. El simulador del puente produce exactamente estos mismos mensajes.
+> **Contrato.** Este documento define cómo se hablan el firmware (`firmware/motocheck_uno`) y el puente (`software/puente`), que lo sigue en `src/protocolo.js`. Si se cambia un mensaje, primero se cambia aquí y luego en los dos lados. El simulador del puente produce exactamente estos mismos mensajes.
 
 ## Transporte
 
-- USB serial (CP2102 o CH340 del ESP32 DevKit), **115200 baudios, 8N1**.
-- Una línea por mensaje, terminada en `\n`. El ESP32 puede enviar también `\r\n`; el puente recorta los espacios.
-- **ESP32 → PC:** JSON de una sola línea, con el campo obligatorio `evt`.
-- **PC → ESP32:** texto plano, con un comando por línea.
-- Las líneas que no son JSON (por ejemplo, el log de arranque del ESP32) se ignoran y solo se registran.
+- USB serial (chip CH340 de la placa UNO+WiFi, DIP 3 y 4 en ON), **115200 baudios, 8N1**. Al abrir el puerto, el Arduino se reinicia y envía `hola`.
+- Una línea por mensaje, terminada en `\n`. El Arduino puede enviar también `\r\n`; el puente recorta los espacios.
+- **Arduino → PC:** JSON de una sola línea, con el campo obligatorio `evt`.
+- **PC → Arduino:** texto plano, con un comando por línea.
+- Las líneas que no son JSON (por ejemplo, basura al abrir el puerto) se ignoran y solo se registran.
 
-## Comandos PC → ESP32
+## Comandos PC → Arduino
 
 | Comando | Cuándo se acepta | Respuesta |
 |---|---|---|
@@ -31,14 +31,14 @@
 | `pwm_rodillo` | int | 170 | 0–255 | Velocidad del rodillo de la rueda |
 | `servo_reposo` | int | 0 | 0–180 | Ángulo del brazo retirado |
 | `servo_medida` | int | 90 | 0–180 | Ángulo del brazo desplegado |
-| `luz_min` | float mV | 900 | 0–3300 | Contraste mínimo entre el faro y el ambiente |
+| `luz_min` | float mV | 900 | 0–5000 | Contraste mínimo entre el faro y el ambiente |
 | `temp_min` / `temp_max` | float °C | 30 / 60 | −10–125 | Ventana de temperatura aceptada |
 | `gas_max` | float | 1.5 | 1.0–10 | Relación máxima lectura / línea base |
 | `rpm_min` / `rpm_max` | float | 80 / 400 | 0–2000 | Ventana de RPM |
 | `cv_max` | float % | 10 | 0–100 | Coeficiente de variación máximo (estabilidad) |
 | `timeout` | ms | 15000 | 3000–60000 | Tiempo máximo para que la moto llegue a una estación |
 
-## Eventos ESP32 → PC
+## Eventos Arduino → PC
 
 | `evt` | Campos | Cuándo |
 |---|---|---|

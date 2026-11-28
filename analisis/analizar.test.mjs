@@ -5,7 +5,7 @@ import { analizar, regresion, resumen, condicionDe } from "./analizar.mjs";
 
 const vacio = { p1: [], p2: [], p4: [], p4r: [], p5: [], p6: [], p9: [] };
 const insp = (placa, aprobada, pruebas, extra = {}) => ({
-  placa, resultado: aprobada ? "aprobada" : "rechazada", aprobada, duracion_ms: 40000, origen: "esp32",
+  placa, resultado: aprobada ? "aprobada" : "rechazada", aprobada, duracion_ms: 40000, origen: "controlador",
   pruebas: ["luz", "temp", "gas", "rpm"].map((tipo) => ({ tipo, ok: !pruebas.includes(tipo), valor: 1600, base: 100 })), ...extra,
 });
 

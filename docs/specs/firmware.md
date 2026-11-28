@@ -1,75 +1,90 @@
-# Spec — Firmware ESP32 y cómo compilarlo sin errores
+# Spec — Firmware (placa UNO+WiFi R3) y cómo compilarlo sin errores
+
+## La placa
+
+La **UNO+WiFi R3** trae dos microcontroladores en la misma tarjeta:
+
+- **ATmega328P**, el mismo del Arduino UNO, con lógica de **5 V**. Ejecuta el control de la línea y se programa como **"Arduino Uno"**.
+- **ESP8266**, el módulo WiFi. No se usa por ahora: queda para un trabajo futuro, que sería enviar los datos sin el PC.
+
+Los **interruptores DIP 1–8** eligen qué se conecta con qué:
+
+| Modo | DIP en ON | Uso |
+|---|---|---|
+| **USB ↔ ATmega328P** | **3 y 4** | **El que se usa siempre**: cargar el firmware y conectar el puente |
+| ATmega328P ↔ ESP8266 | 1 y 2 | Trabajo futuro (WiFi) |
+| USB ↔ ESP8266 (programar) | 5, 6 y 7 | No se usa |
+
+> La tabla está impresa en la placa (GND-GPIO0 / USB+ESP / USB+MCU / MCU+WIFI). Si una carga falla con `not in sync: resp=0x00`, lo primero que hay que revisar son los DIP.
 
 ## Cómo trabajamos (Claude escribe, el equipo compila y carga)
 
-1. Claude escribe o modifica el código en `firmware/` y lo compila con **arduino-cli**, que es el mismo compilador que usa Arduino IDE 2 por dentro, con las **mismas versiones** de esta página.
-2. Además, en cada `git push` que toque `firmware/`, **GitHub Actions** lo vuelve a compilar desde cero (pestaña *Actions* del repositorio). Si sale ✅, compila; si sale ❌, el log muestra la línea del error.
-3. El equipo hace `git pull`, abre el `.ino` en Arduino IDE y lo **carga** al ESP32. Si las versiones de abajo coinciden, el resultado es idéntico al compilado aquí.
-4. Lo que no se puede probar sin el hardware (que el servo llegue al ángulo, que el IR detecte) se prueba con el sketch de **diagnóstico**, y el resultado se anota en `docs/bitacora.md`.
+1. Claude escribe el código en `firmware/` y lo compila con **arduino-cli**, que es el mismo motor de Arduino IDE 2, con las versiones de esta página.
+2. En cada `git push` que toque `firmware/`, **GitHub Actions** lo vuelve a compilar desde cero (pestaña *Actions*).
+3. El equipo hace `git pull`, abre el `.ino` en Arduino IDE y lo **sube**. El IDE usa **avrdude** por dentro, así que no hay que correrlo aparte.
+4. Lo que solo se puede probar con el hardware se prueba con el sketch de **diagnóstico** y se anota en `docs/bitacora.md`.
 
-> El lenguaje es **C++ de Arduino**, no C puro: se usan clases como `Servo`, `String` y `Serial`. Los archivos `.ino` se compilan como C++.
+> El lenguaje es **C++ de Arduino**.
 
 ## Entorno fijado (debe coincidir en Arduino IDE)
 
-| Elemento | Versión | Dónde se configura en Arduino IDE 2 |
+| Elemento | Versión | Dónde |
 |---|---|---|
 | Arduino IDE | 2.3 o superior | — |
-| URL de placas adicionales | `https://espressif.github.io/arduino-esp32/package_esp32_index.json` | *Archivo → Preferencias* |
-| Núcleo **esp32 by Espressif Systems** | **3.3.12** | *Herramientas → Placa → Gestor de placas*. **No usar la 2.x**: su API de PWM es otra y ESP32Servo 3 no compila con ella |
-| Placa | **ESP32 Dev Module** | *Herramientas → Placa → esp32* |
-| Upload Speed | 921600 (si falla, 115200) | *Herramientas* |
-| Librería **ESP32Servo** (Kevin Harrington, John K. Bennett) | **3.2.1** | *Gestor de librerías* |
+| Núcleo **Arduino AVR Boards** | **1.8.8** (viene con el IDE) | *Herramientas → Placa → Gestor de placas* |
+| Placa | **Arduino Uno** | *Select other board and port → "uno"* |
+| Librería **Servo** | 1.3.0 (incluida) | — |
 | Librería **OneWire** (Paul Stoffregen) | **2.3.8** | *Gestor de librerías* |
 | Librería **DallasTemperature** (Miles Burton) | **4.0.6** | *Gestor de librerías* |
+| Driver USB (Windows) | **CH340 / CH341SER** | Si el puerto no aparece |
 
-**No instalar** la librería `Servo` de Arduino; en ESP32 choca con ESP32Servo.
-
-Desde la terminal (Mac, Linux o Git Bash en Windows) se puede verificar todo de una vez:
-
-```bash
-./firmware/compilar.sh --instalar   # la primera vez
-./firmware/compilar.sh              # las siguientes
-```
+Desde la terminal: `./firmware/compilar.sh --instalar` la primera vez y `./firmware/compilar.sh` después. El script compila también la variante con 74HC595.
 
 ## Sketches
 
 | Carpeta | Para qué |
 |---|---|
-| `firmware/motocheck_esp32/` | Firmware de la línea: máquina de estados y protocolo serial ([protocolo_serial.md](protocolo_serial.md)) |
-| `firmware/motocheck_diagnostico/` | Pruebas sueltas: lecturas en vivo, mover cada servo y motor, LEDs y buzzer |
+| `firmware/motocheck_uno/` | Firmware de la línea: máquina de estados y protocolo serial ([protocolo_serial.md](protocolo_serial.md)) |
+| `firmware/motocheck_diagnostico/` | Pruebas por separado: lecturas en vivo, servos, motores, LEDs y buzzer |
+| `firmware/prueba_servos_uno/` | Barrido de 0 a 180° de los 4 servos (la prueba más simple) |
 
-Cada carpeta lleva una copia de `pines.h`. **La fuente es `motocheck_esp32/pines.h`**: si se cambia un pin, se copia el archivo a la otra carpeta. `compilar.sh` y la CI fallan si las dos copias difieren. Los pines se explican en `hardware/conexiones_esp32.md`.
+**Fuente de los pines:** `motocheck_uno/pines.h`. El diagnóstico tiene una copia idéntica, y `compilar.sh` y la CI fallan si difieren. La explicación eléctrica está en `hardware/conexiones_uno.md`.
 
-## Reglas de código para que siempre compile (y no falle en la placa)
+**LEDs:** el UNO solo tiene 18 pines libres, así que la señalización usa 3 (A3–A5). En `pines.h`:
 
-1. **Nombre de la carpeta = nombre del `.ino`.** Arduino IDE no abre el sketch si no coinciden.
-2. **Tipos propios (`struct`, `enum`) arriba**, antes de cualquier función. El IDE genera los prototipos automáticamente y falla si una función usa un tipo declarado más abajo.
-3. **`min()` y `max()` con el mismo tipo** en ambos argumentos. En el núcleo 3.x son `std::min` y `std::max` y no convierten: `max(variableVolatile, otra)` no compila, así que hay que hacer un cast: `max((unsigned long)a, b)`.
-4. **Variables compartidas con una interrupción:** `volatile`, la función de la interrupción con `IRAM_ATTR`, y nada de `x++` sobre una `volatile` (se escribe `x = x + 1`). Para leerlas fuera, rodear con `noInterrupts()` / `interrupts()`.
-5. **Prohibido `delay()` largo en `loop()`**: la máquina de estados usa `millis()`. Solo se permite `delay` corto en rutinas de arranque o en el buzzer.
-6. **Analógicas solo en ADC1 (GPIO 32–39).** ADC2 no funciona con WiFi. Para leer se usa `analogReadMilliVolts()` (ya calibrado), no `analogRead()`.
-7. **PWM de motores con `analogWrite()`** (núcleo 3.x) y servos con `ESP32Servo`. No usar `ledcSetup` / `ledcAttachPin`: son de la API 2.x y no compilan en 3.x.
-8. **Serial a 115200** y mensajes con `Serial.printf` en **una sola línea JSON** (ver el protocolo). Las comillas dentro del texto se escapan con `\"`.
-9. **Sin `String` dentro de interrupciones** y sin memoria dinámica en `loop()` más allá de leer comandos.
-10. **Pines de arranque (strapping):** en GPIO 0, 2, 5, 12 y 15 solo van salidas con LED o buzzer a GND. Nunca resistencias pull-up externas.
+- `#define USAR_74HC595 0`: **3 LEDs globales** (verde y rojo con el resultado de la última estación y luego el final; amarillo mientras mide).
+- `#define USAR_74HC595 1`: **registro 74HC595** con 8 LEDs, verde y rojo por estación.
 
-## Errores comunes al cargar y su solución
+## Reglas de código para el ATmega328P
+
+1. **La carpeta se llama igual que el `.ino`.**
+2. **Tipos propios (`struct`, `enum`) arriba**, antes de cualquier función.
+3. **Sin `Serial.printf`**: no existe en AVR. Además, `sprintf` no imprime `float`. Se usan `Serial.print(valor, decimales)` y los ayudantes `jAbrir`, `jDecimal` y `jCerrar` del firmware.
+4. **Ahorrar RAM (solo hay 2 KB):** los textos fijos van con `F("…")` o `PSTR("…")`; nada de `String` en el ciclo principal, y los comandos se leen en un `char buf[40]`.
+5. **`int` es de 16 bits** (de −32 768 a 32 767): los tiempos van en `unsigned long`, y `min()`/`max()` se usan con el mismo tipo en ambos lados.
+6. **Interrupciones:** variables `volatile`, sin `x++` sobre ellas, y se leen entre `noInterrupts()` / `interrupts()`. El Hall va en **D2 (INT0)**.
+7. **La librería Servo usa el Timer1** y apaga el PWM de D9 y D10. Por eso los motores van en **D5 y D6** (Timer0) y los servos en 3, 9, 10 y 11.
+8. **Nada de `delay()` largo en `loop()`**: la máquina de estados usa `millis()`.
+9. **Lecturas analógicas:** `analogRead` (10 bits) convertida a mV: `lectura × 5000 / 1023`.
+10. **D0 y D1 no se tocan**: son el USB serial.
+
+## Errores comunes al cargar
 
 | Mensaje | Solución |
 |---|---|
-| `Failed to connect to ESP32: Wrong boot mode detected` | Mantener presionado **BOOT** mientras dice "Connecting…" |
-| El puerto no aparece (Mac o Windows) | Instalar el driver **CP210x** o **CH340**, según el chip USB de la placa; usar un cable USB **de datos** |
-| `A fatal error occurred: … port is busy` | Cerrar el monitor serie y el puente Node.js: solo un programa puede usar el COM a la vez |
-| `Brownout detector was triggered` en el monitor | Los servos o motores están tomando corriente del ESP32: alimentarlos con el LM2596 o el L298N y unir los GND |
-| `'Servo' does not name a type` | Falta ESP32Servo 3.2.1, o se incluyó `<Servo.h>` en vez de `<ESP32Servo.h>` |
-| `'ledcSetup' was not declared` | Ese código es para el núcleo 2.x; este proyecto usa el 3.3.12 |
+| `not in sync: resp=0x00` / `programmer is not responding` | DIP **3 y 4 en ON**, el resto en OFF; placa **Arduino Uno**; puerto correcto. Si sigue, presionar **MCU RESET** cuando diga "Uploading…" |
+| `Acceso denegado` / `unable to open port` | Cerrar el monitor serie y el puente Node.js. **Desconectar los servos al subir**, porque su consumo reinicia la placa y Windows pierde el puerto |
+| No aparece el puerto | Instalar el driver CH340 (CH341SER); usar un cable USB **de datos** |
+| Hay 3 puertos COM | Desconectar la placa: el COM que desaparece es ella (o el que diga "USB-SERIAL CH340" en el Administrador de dispositivos) |
+| Sigue sin sincronizar | Probar con la placa **Arduino Nano** y *Processor → ATmega328P (Old Bootloader)* |
+| Los servos tiemblan o la placa se reinicia | Alimentar los servos con el LM2596 (5 V) y unir los GND, no desde el pin 5V del USB |
 
-## Comportamiento que debe cumplir el firmware (criterios de aceptación)
+## Criterios de aceptación del firmware
 
-- **F1.** Al encender: envía `hola` y `config`, queda 60 s en `CALENTANDO` y luego pasa a `ESPERA`.
+- **F1.** Al encender: envía `hola` (versión `0.3-uno`) y `config`, queda 60 s en `CALENTANDO` y luego pasa a `ESPERA`.
 - **F2.** `START;<placa>` en `ESPERA` inicia el ciclo E1 → E4. En cualquier otro estado activo responde `rechazado`.
-- **F3.** En cada estación: la banda se detiene cuando el IR detecta la moto; el servo despliega el brazo (700 ms), mide, evalúa y enciende el LED verde o rojo; el servo se retira (700 ms) y la banda arranca.
-- **F4.** Si la moto no llega a una estación en `timeout` ms: apaga los motores, retira los servos, enciende todos los LEDs rojos, da 5 pitidos y envía `error`.
-- **F5.** `STOP` detiene todo en menos de 100 ms desde cualquier estado (salvo durante la toma de líneas base, que dura cerca de 1 s).
-- **F6.** Al final: envía `fin` con el resultado de las 4 pruebas y pita 1 vez si la moto aprobó o 3 si no.
-- **F7.** `CFG` cambia el parámetro en caliente y responde `cfg`; el valor se pierde al reiniciar (el puente lo reenvía al conectarse).
+- **F3.** En cada estación: la banda se detiene con el IR, el servo despliega el brazo (700 ms), mide, evalúa y señaliza; el servo se retira (700 ms) y la banda sigue.
+- **F4.** Si la moto no llega a la estación en `timeout` ms: todo se apaga, se encienden los LEDs rojos, 5 pitidos y el evento `error`.
+- **F5.** `STOP` detiene todo en menos de 100 ms (salvo durante la toma de líneas base, que dura cerca de 1 s).
+- **F6.** Al final: evento `fin` con las 4 pruebas; 1 pitido si la moto aprobó y 3 si no.
+- **F7.** `CFG` cambia el parámetro en caliente y responde `cfg`. Al reiniciar, el puente reenvía los umbrales guardados.
