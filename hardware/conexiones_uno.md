@@ -41,17 +41,19 @@ Con 5 V, **solo los LEDs** necesitan resistencia, siempre que los sensores sean 
 - **Fotocelda suelta (2 patas):** divisor 5V → LDR → A0 → 10 kΩ → GND. Si es módulo, ya la trae.
 - **MQ-2, PIR, servos, L298N, buzzer y botón:** no necesitan.
 
-## Alimentación
+## Alimentación (una sola fuente)
 
-Los pines no cambian; solo se reparte la corriente:
+Fuente: adaptador universal **Techman AD-2515 (2500 mA) en 9 V**, más el USB del portátil para el Arduino. Los pines no cambian.
 
-- **Fuente externa de 5 V** → una línea roja de la protoboard: rojo de los **2 servos** y VCC del **MQ-2** (unos 150 mA).
-- **5V del Arduino** (USB) → otra línea roja: **3 PIR**, **DS18B20** y **fotocelda**. LEDs y buzzer salen de sus pines.
-- **Adaptador de 9 V** → bornes 12V y GND del L298N (motores), con el jumper 5V-EN puesto.
-- **Tierra común:** negativo de la fuente de 5 V + GND del Arduino + GND del L298N + tierras de sensores y LEDs, todos unidos.
-- **Nunca** unir el + de la fuente externa con el 5V del Arduino.
+1. Perilla en **9** (desenchufado). No usar 9.6, 12 ni 15.
+2. Medir la polaridad del jack con el multímetro y marcar el **+**.
+3. **+ → borne 12V** del L298N, **− → GND** del L298N. Jumper **5V-EN puesto**.
+4. **Borne 5V del L298N** → línea roja solo para el **rojo de los 2 servos**.
+5. **5V del Arduino** → otra línea roja: 3 PIR, DS18B20, fotocelda y MQ-2. LEDs y buzzer salen de sus pines.
+6. **Tierra común:** GND del L298N + GND del Arduino + tierras de sensores y LEDs, todos unidos.
+7. Nunca unir las dos líneas rojas.
 
-Sin adaptador de 9 V: la fuente de 5 V (de 2 A o más) va al borne 12V y al borne 5V del L298N, sin el jumper 5V-EN. Los motores van más lentos (el L298N pierde unos 2 V): subir `pwm_banda1` y `pwm_banda2` hasta 255.
+Con 9 V los motores reciben unos 7 V: PWM en **180 o menos**. Si los servos tiemblan o el Arduino se reinicia, poner la perilla en 6 y el PWM en 255.
 
 ## Sensores de cúpula (PIR)
 
