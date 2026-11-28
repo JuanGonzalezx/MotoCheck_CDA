@@ -46,7 +46,8 @@ Desde la terminal: `./firmware/compilar.sh --instalar` la primera vez y `./firmw
 |---|---|
 | `firmware/motocheck_uno/` | Firmware de la línea: máquina de estados y protocolo serial ([protocolo_serial.md](protocolo_serial.md)) |
 | `firmware/motocheck_diagnostico/` | Pruebas por separado: lecturas en vivo, servos, motores, LEDs y buzzer |
-| `firmware/prueba_servos_uno/` | Barrido de 0 a 180° de los 4 servos (la prueba más simple) |
+| `firmware/prueba_servos_uno/` | Barrido de 0 a 180° de los 2 servos (la prueba más simple) |
+| `firmware/copiar_y_pegar/` | Los dos sketches en un solo archivo (pines incluidos), generados por `compilar.sh`, para pegar en Arduino IDE |
 
 **Fuente de los pines:** `motocheck_uno/pines.h`. El diagnóstico tiene una copia idéntica, y `compilar.sh` y la CI fallan si difieren. La explicación eléctrica está en `hardware/conexiones_uno.md`.
 
@@ -79,12 +80,12 @@ Desde la terminal: `./firmware/compilar.sh --instalar` la primera vez y `./firmw
 | Sigue sin sincronizar | Probar con la placa **Arduino Nano** y *Processor → ATmega328P (Old Bootloader)* |
 | Los servos tiemblan o la placa se reinicia | Alimentar los servos con el LM2596 (5 V) y unir los GND, no desde el pin 5V del USB |
 
-## Criterios de aceptación del firmware
+## Criterios de aceptación del firmware (v0.4: 3 estaciones, 2 bandas)
 
-- **F1.** Al encender: envía `hola` (versión `0.3-uno`) y `config`, queda 60 s en `CALENTANDO` y luego pasa a `ESPERA`.
-- **F2.** `START;<placa>` en `ESPERA` inicia el ciclo E1 → E4. En cualquier otro estado activo responde `rechazado`.
-- **F3.** En cada estación: la banda se detiene con el IR, el servo despliega el brazo (700 ms), mide, evalúa y señaliza; el servo se retira (700 ms) y la banda sigue.
-- **F4.** Si la moto no llega a la estación en `timeout` ms: todo se apaga, se encienden los LEDs rojos, 5 pitidos y el evento `error`.
+- **F1.** Al encender: envía `hola` (versión `0.4-uno`) y `config`, queda 30 s en `CALENTANDO` y luego pasa a `ESPERA`.
+- **F2.** `START;<placa>` (o el botón de A5) en `ESPERA`, `FIN` o `ERROR` inicia el ciclo E1 → E3. En cualquier otro estado responde `rechazado`.
+- **F3.** En cada estación las dos bandas se detienen: por tiempo (`modo_posicion = 0`, tramos `t_e1`…`t_e3`) o por sensor (modos 1 y 2). E2 y E3 despliegan su servo (700 ms), miden, encienden el LED verde o rojo y retiran el servo (700 ms). E1 mide sin servo.
+- **F4.** Modos 1 y 2: si el carro no llega en `timeout` ms, todo se apaga, se encienden los LEDs rojos, 5 pitidos y el evento `error`.
 - **F5.** `STOP` detiene todo en menos de 100 ms (salvo durante la toma de líneas base, que dura cerca de 1 s).
-- **F6.** Al final: evento `fin` con las 4 pruebas; 1 pitido si la moto aprobó y 3 si no.
+- **F6.** Al final: `t_salida` ms de banda, evento `fin` con las 3 pruebas; 1 pitido si aprobó y 3 si no.
 - **F7.** `CFG` cambia el parámetro en caliente y responde `cfg`. Al reiniciar, el puente reenvía los umbrales guardados.

@@ -6,7 +6,7 @@ import { analizar, regresion, resumen, condicionDe } from "./analizar.mjs";
 const vacio = { p1: [], p2: [], p4: [], p4r: [], p5: [], p6: [], p9: [] };
 const insp = (placa, aprobada, pruebas, extra = {}) => ({
   placa, resultado: aprobada ? "aprobada" : "rechazada", aprobada, duracion_ms: 40000, origen: "controlador",
-  pruebas: ["luz", "temp", "gas", "rpm"].map((tipo) => ({ tipo, ok: !pruebas.includes(tipo), valor: 1600, base: 100 })), ...extra,
+  pruebas: ["temp", "luz", "gas"].map((tipo) => ({ tipo, ok: !pruebas.includes(tipo), valor: 1600, base: 100 })), ...extra,
 });
 
 test("estadística básica", () => {
@@ -29,7 +29,7 @@ test("sin datos todo queda no disponible", () => {
 test("matriz de confusión y errores tipo I y II", () => {
   const docs = [
     insp("BUE01", true, []), insp("BUE02", true, []), insp("BUE03", false, ["temp"]),   // 1 falsa alarma
-    insp("FAR01", false, ["luz"]), insp("RUE01", false, ["rpm"]), insp("GAS01", true, []), // 1 falla (tipo II)
+    insp("FAR01", false, ["luz"]), insp("TMP01", false, ["temp"]), insp("GAS01", true, []), // 1 falla (tipo II)
     insp("ABC12D", true, []),                                                             // sin condición: fuera de P7
   ];
   const r = analizar({ docs, hojas: vacio }).p7;

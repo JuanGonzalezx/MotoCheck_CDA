@@ -1,11 +1,11 @@
-// MotoCheck Lab — firmware v0.3 para la placa UNO+WiFi R3 (ATmega328P, "Arduino Uno")
-// Línea de preinspección a escala: 4 estaciones sobre una banda.
-//   E1 Faro: LDR (servo 1 acerca la fotocelda)
-//   E2 Temperatura: DS18B20 (servo 2 apoya la sonda en el motor simulado)
-//   E3 Gases: MQ-2 (servo 3 acerca el sensor al escape)
-//   E4 Rueda: Hall (servo 4 acerca el rodillo con motor a la rueda trasera)
+// MotoCheck Lab — firmware v0.4 (Arduino UNO / placa UNO+WiFi, DIP 3 y 4 en ON)
+// Línea de preinspección a escala: 3 estaciones sobre 2 bandas.
+//   E1 Temperatura: DS18B20 fijo al lado izquierdo
+//   E2 Faro: fotocelda que acerca el servo de luz por delante del carro
+//   E3 Gases: MQ-2 que acerca el servo de gases por detrás del carro
+// Las dos bandas se mueven juntas (cada una con su PWM). La parada en cada
+// estación es por tiempo (modo 0) o por sensor (modo 1 = IR FC-51, modo 2 = PIR).
 // Comunicación: USB serial a 115200, una línea JSON por mensaje (docs/specs/protocolo_serial.md).
-// Interruptores DIP de la placa: 3 y 4 en ON (USB <-> ATmega328P), los demás en OFF.
 // Librerías: Servo (incluida en el IDE), OneWire, DallasTemperature.
 
 #include <Servo.h>
@@ -14,34 +14,27 @@
 
 #include "pines.h"
 
-const char VERSION[] = "0.3-uno";
+const char VERSION[] = "0.4-uno";
 
 // ---------- Parámetros (se cambian por serial con CFG;clave=valor) ----------
 struct Config {
-  int pwmBanda = 150;        // 0-255; el L298N pierde ~2 V
-  int pwmRodillo = 170;
-  int servoReposo = 0;       // grados, brazo retirado
-  int servoMedida = 90;      // grados, brazo desplegado
-  float luzMinMv = 900;      // contraste mínimo faro - ambiente (mV)
-  float tempMinC = 30;       // ventana de temperatura de operación
-  float tempMaxC = 60;
-  float gasMaxRel = 1.5;     // lectura / línea base
-  float rpmMin = 80;
-  float rpmMax = 400;
-  float cvMaxPct = 10;       // estabilidad: coef. de variación del periodo
-  unsigned long timeoutEstacionMs = 15000;
-  unsigned long calentamientoMq2Ms = 60000;
+  int pwmBanda[2] = {160, 160};     // 0-255, uno por banda para igualar velocidades
+  int luzReposo = 0, luzMedida = 90;  // ángulos del servo de luz
+  int gasReposo = 0, gasMedida = 90;  // ángulos del servo de gases
+  float luzMinMv = 150;             // diferencia mínima |faro - ambiente| (mV)
+  float tempMinC = 15;              // ventana de temperatura aceptada
+  float tempMaxC = 45;
+  float gasMaxRel = 1.5;            // lectura / línea base
+  int modoPosicion = 0;             // 0 tiempo, 1 IR obstáculo (LOW), 2 PIR (HIGH)
+  unsigned long tTramo[3] = {1500, 2500, 3500};  // ms de banda hasta E1, E2, E3 (modo 0)
+  unsigned long tSalida = 3000;     // ms de banda para sacar el carro
+  unsigned long timeoutMs = 15000;  // modos 1 y 2: tiempo máximo para llegar
+  unsigned long calentamientoMs = 30000;  // precalentamiento del MQ-2
 };
 Config cfg;
 
-// Tiempos fijos de la secuencia
 const unsigned long T_SERVO_MS = 700;
-const unsigned long T_LUZ_MS = 1500;
-const unsigned long T_TEMP_MS = 6000;      // la sonda de acero responde lento
-const unsigned long T_GAS_MS = 4000;
-const unsigned long T_GIRO_MS = 3000;      // rodillo impulsando la rueda
-const unsigned long T_INERCIA_MAX_MS = 4000;
-const unsigned long T_SALIDA_MS = 3000;
+const unsigned long T_MEDIDA_MS[3] = {4000, 1500, 4000};  // temp, luz, gas
 const unsigned long T_MUESTREO_MS = 50;
 
 enum Estado : uint8_t {
@@ -59,7 +52,8 @@ const char N7[] PROGMEM = "FIN";
 const char N8[] PROGMEM = "ERROR";
 const char *const NOMBRE_ESTADO[] PROGMEM = {N0, N1, N2, N3, N4, N5, N6, N7, N8};
 
-Servo servos[4];
+Servo servoLuz;
+Servo servoGas;
 OneWire oneWire(PIN_DS18B20);
 DallasTemperature ds18b20(&oneWire);
 
@@ -67,30 +61,17 @@ Estado estado = CALENTANDO;
 unsigned long tEstado = 0;
 uint8_t estacion = 0;
 char placa[11] = "";
-bool resultado[4];
+bool resultado[3];
 bool aprobada = true;
 unsigned long tInicioInspeccion = 0;
+uint8_t demos = 0;
 
-// Línea base tomada al iniciar cada inspección
 float baseLuzMv = 0;
 float baseGasMv = 0;
 
-// Acumuladores de la medida en curso
 float suma = 0;
 int muestras = 0;
 unsigned long tUltimaMuestra = 0;
-
-// Hall: periodos entre pulsos capturados por interrupción (un imán por vuelta)
-const uint8_t MAX_PERIODOS = 32;
-volatile unsigned long periodos[MAX_PERIODOS];
-volatile uint8_t nPeriodos = 0;
-volatile unsigned long ultimoPulsoUs = 0;
-volatile unsigned long ultimoPulsoMs = 0;
-volatile unsigned long pulsos = 0;
-bool rodilloEncendido = false;
-unsigned long tApagadoRodillo = 0;
-float rpmMedidas = 0;
-float cvMedido = 0;
 
 // ---------- JSON por serial (sin printf: en AVR no imprime float) ----------
 void jAbrir(const __FlashStringHelper *evt) {
@@ -129,67 +110,38 @@ void imprimirNombreEstado(Estado e) {
   Serial.print(buf);
 }
 
-// ---------- Interrupción del Hall ----------
-void isrHall() {
-  unsigned long ahora = micros();
-  unsigned long dt = ahora - ultimoPulsoUs;
-  if (dt < 2000) return;  // antirrebote: >30 000 RPM no es físico
-  if (ultimoPulsoUs != 0 && nPeriodos < MAX_PERIODOS) {
-    periodos[nPeriodos] = dt;
-    nPeriodos = nPeriodos + 1;
-  }
-  ultimoPulsoUs = ahora;
-  ultimoPulsoMs = millis();
-  pulsos = pulsos + 1;
-}
-
 // ---------- Actuadores ----------
-#if USAR_74HC595
-uint8_t bitsLeds = 0;
-void escribirLeds() {
-  digitalWrite(PIN_595_CERROJO, LOW);
-  shiftOut(PIN_595_DATOS, PIN_595_RELOJ, MSBFIRST, bitsLeds);
-  digitalWrite(PIN_595_CERROJO, HIGH);
+void bandas(bool on) {
+  for (uint8_t i = 0; i < 2; i++) analogWrite(PIN_BANDA[i], on ? cfg.pwmBanda[i] : 0);
 }
-// Q(2i) = verde de la estación i, Q(2i+1) = rojo
-void semaforo(uint8_t i, bool verde, bool rojo) {
-  bitWrite(bitsLeds, 2 * i, verde);
-  bitWrite(bitsLeds, 2 * i + 1, rojo);
-  escribirLeds();
-}
-void apagarSemaforos() { bitsLeds = 0; escribirLeds(); }
-void todosRojos() { bitsLeds = 0b10101010; escribirLeds(); }
-void indicarMidiendo(bool) {}
-#else
-// Con 3 LEDs: verde/rojo muestran el resultado de la última estación y, al final, el global
-void semaforo(uint8_t, bool verde, bool rojo) {
-  digitalWrite(PIN_LED_VERDE, verde);
-  digitalWrite(PIN_LED_ROJO, rojo);
-}
-void apagarSemaforos() { semaforo(0, LOW, LOW); digitalWrite(PIN_LED_AMARILLO, LOW); }
-void todosRojos() { semaforo(0, LOW, HIGH); digitalWrite(PIN_LED_AMARILLO, LOW); }
-void indicarMidiendo(bool on) { digitalWrite(PIN_LED_AMARILLO, on); }
-#endif
 
-void banda(bool on) { analogWrite(PIN_MOTOR_BANDA, on ? cfg.pwmBanda : 0); }
+bool tieneServo(uint8_t e) { return e == 1 || e == 2; }
 
-void rodillo(bool on) {
-  analogWrite(PIN_MOTOR_RODILLO, on ? cfg.pwmRodillo : 0);
-  rodilloEncendido = on;
+void moverServo(uint8_t e, bool medida) {
+  if (e == 1) servoLuz.write(medida ? cfg.luzMedida : cfg.luzReposo);
+  if (e == 2) servoGas.write(medida ? cfg.gasMedida : cfg.gasReposo);
+}
+
+void semaforo(uint8_t e, bool verde, bool rojo) {
+  digitalWrite(PIN_LED_VERDE[e], verde);
+  digitalWrite(PIN_LED_ROJO[e], rojo);
+}
+
+void apagarSemaforos() {
+  for (uint8_t e = 0; e < 3; e++) semaforo(e, LOW, LOW);
 }
 
 void apagarTodo() {
-  banda(false);
-  rodillo(false);
-  indicarMidiendo(false);
-  for (uint8_t i = 0; i < 4; i++) servos[i].write(cfg.servoReposo);
+  bandas(false);
+  moverServo(1, false);
+  moverServo(2, false);
 }
 
 void pitar(uint8_t veces) {
   for (uint8_t i = 0; i < veces; i++) {
-    digitalWrite(PIN_BUZZER, HIGH);
-    delay(120);
-    digitalWrite(PIN_BUZZER, LOW);
+    tone(PIN_BUZZER, 2200);
+    delay(150);
+    noTone(PIN_BUZZER);
     delay(120);
   }
 }
@@ -197,7 +149,10 @@ void pitar(uint8_t veces) {
 // ---------- Utilidades ----------
 float leerMv(uint8_t pin) { return analogRead(pin) * (5000.0 / 1023.0); }
 
-bool motoEnEstacion(uint8_t i) { return digitalRead(PIN_IR[i]) == LOW; }
+bool sensorPosicion(uint8_t e) {
+  bool alto = digitalRead(PIN_POS[e]) == HIGH;
+  return cfg.modoPosicion == 1 ? !alto : alto;  // FC-51 detecta en LOW, PIR en HIGH
+}
 
 void cambiarEstado(Estado nuevo) {
   estado = nuevo;
@@ -211,47 +166,14 @@ void cambiarEstado(Estado nuevo) {
 
 unsigned long enEstado() { return millis() - tEstado; }
 
-void reiniciarHall() {
-  noInterrupts();
-  nPeriodos = 0;
-  ultimoPulsoUs = 0;
-  ultimoPulsoMs = 0;
-  pulsos = 0;
-  interrupts();
-}
-
-// RPM y coeficiente de variación a partir de los periodos capturados.
-void calcularRpm() {
-  unsigned long copia[MAX_PERIODOS];
-  noInterrupts();
-  uint8_t n = nPeriodos;
-  for (uint8_t i = 0; i < n; i++) copia[i] = periodos[i];
-  interrupts();
-  uint8_t desde = n > 4 ? 2 : 0;  // se descartan las 2 primeras vueltas (arranque)
-  uint8_t m = n - desde;
-  if (m < 2) {
-    rpmMedidas = 0;
-    cvMedido = 100;
-    return;
-  }
-  float media = 0;
-  for (uint8_t i = desde; i < n; i++) media += copia[i];
-  media /= m;
-  float var = 0;
-  for (uint8_t i = desde; i < n; i++) var += (copia[i] - media) * (copia[i] - media);
-  var /= (m - 1);
-  rpmMedidas = 60e6 / media;
-  cvMedido = 100.0 * sqrt(var) / media;
-}
-
 void tomarLineasBase() {
-  // Brazo de luz desplegado sin moto: luz ambiente dentro de la cámara oscura
-  servos[0].write(cfg.servoMedida);
+  // Servo de luz desplegado sin carro en E2: luz ambiente
+  moverServo(1, true);
   delay(T_SERVO_MS);
   float s = 0;
   for (uint8_t i = 0; i < 20; i++) { s += leerMv(PIN_LDR); delay(10); }
   baseLuzMv = s / 20;
-  servos[0].write(cfg.servoReposo);
+  moverServo(1, false);
   s = 0;
   for (uint8_t i = 0; i < 20; i++) { s += leerMv(PIN_MQ2); delay(10); }
   baseGasMv = max(s / 20, 1.0f);
@@ -272,123 +194,74 @@ void iniciarInspeccion(const char *p) {
   jAbrir(F("inicio"));
   jTexto(F("placa"), placa);
   jCerrar();
-  banda(true);
+  bandas(true);
   cambiarEstado(AVANZANDO);
+}
+
+bool llegoAEstacion() {
+  if (cfg.modoPosicion == 0) return enEstado() >= cfg.tTramo[estacion];
+  return sensorPosicion(estacion);
 }
 
 void iniciarMedida() {
   suma = 0;
   muestras = 0;
   tUltimaMuestra = 0;
-  indicarMidiendo(true);
-  if (estacion == 1) ds18b20.requestTemperatures();
-  if (estacion == 3) {
-    tApagadoRodillo = 0;
-    reiniciarHall();
-    rodillo(true);
-  }
+  if (estacion == 0) ds18b20.requestTemperatures();
 }
 
 // Devuelve true cuando la medida de la estación terminó.
 bool medir() {
-  unsigned long t = enEstado();
-  switch (estacion) {
-    case 0:  // Faro
-    case 2:  // Gases
-      if (millis() - tUltimaMuestra >= T_MUESTREO_MS) {
-        suma += leerMv(estacion == 0 ? PIN_LDR : PIN_MQ2);
-        muestras++;
-        tUltimaMuestra = millis();
-      }
-      return t >= (estacion == 0 ? T_LUZ_MS : T_GAS_MS);
-    case 1:  // Temperatura: lecturas no bloqueantes; queda la última (sonda estabilizada)
-      if (ds18b20.isConversionComplete()) {
-        float c = ds18b20.getTempCByIndex(0);
-        if (c > -100) { suma = c; muestras = 1; }
-        ds18b20.requestTemperatures();
-      }
-      return t >= T_TEMP_MS;
-    case 3:  // Rueda: giro impulsado y luego inercia libre
-      if (rodilloEncendido && t >= T_GIRO_MS) {
-        calcularRpm();
-        rodillo(false);
-        tApagadoRodillo = millis();
-      }
-      if (!rodilloEncendido) {
-        noInterrupts();
-        unsigned long ultimo = ultimoPulsoMs;
-        interrupts();
-        unsigned long sinPulso = millis() - max(ultimo, tApagadoRodillo);
-        return sinPulso > 1000 || millis() - tApagadoRodillo > T_INERCIA_MAX_MS;
-      }
-      return false;
+  if (estacion == 0) {  // Temperatura: lecturas no bloqueantes; queda la última
+    if (ds18b20.isConversionComplete()) {
+      float c = ds18b20.getTempCByIndex(0);
+      if (c > -100) { suma = c; muestras = 1; }
+      ds18b20.requestTemperatures();
+    }
+  } else if (millis() - tUltimaMuestra >= T_MUESTREO_MS) {  // Luz o gases: promedio
+    suma += leerMv(estacion == 1 ? PIN_LDR : PIN_MQ2);
+    muestras++;
+    tUltimaMuestra = millis();
   }
-  return true;
+  return enEstado() >= T_MEDIDA_MS[estacion];
 }
 
 void evaluar() {
   bool ok = false;
   jAbrir(F("prueba"));
-  switch (estacion) {
-    case 0: {
-      float valor = muestras ? suma / muestras : 0;
-      ok = (valor - baseLuzMv) >= cfg.luzMinMv;
-      Serial.print(F(",\"tipo\":\"luz\""));
-      jDecimal(F("valor"), valor, 0);
-      jDecimal(F("base"), baseLuzMv, 0);
-      Serial.print(F(",\"unidad\":\"mV\""));
-      jDecimal(F("min"), cfg.luzMinMv, 0);
-      jBool(F("ok"), ok);
-      jEntero(F("n"), muestras);
-      break;
-    }
-    case 1: {
-      float valor = muestras ? suma : -999.0;
-      ok = muestras && valor >= cfg.tempMinC && valor <= cfg.tempMaxC;
-      Serial.print(F(",\"tipo\":\"temp\""));
-      jDecimal(F("valor"), valor, 2);
-      Serial.print(F(",\"unidad\":\"C\""));
-      jDecimal(F("min"), cfg.tempMinC, 1);
-      jDecimal(F("max"), cfg.tempMaxC, 1);
-      jBool(F("ok"), ok);
-      break;
-    }
-    case 2: {
-      float valor = muestras ? (suma / muestras) / baseGasMv : 0;
-      ok = valor <= cfg.gasMaxRel;
-      Serial.print(F(",\"tipo\":\"gas\""));
-      jDecimal(F("valor"), valor, 2);
-      jDecimal(F("base_mv"), baseGasMv, 0);
-      Serial.print(F(",\"unidad\":\"rel\""));
-      jDecimal(F("max"), cfg.gasMaxRel, 2);
-      jBool(F("ok"), ok);
-      jEntero(F("n"), muestras);
-      break;
-    }
-    case 3: {
-      noInterrupts();
-      unsigned long ultimo = ultimoPulsoMs;
-      unsigned long nPulsos = pulsos;
-      interrupts();
-      // Tiempo que la rueda siguió girando sola tras apagar el rodillo (indicador de fricción)
-      unsigned long inercia = ultimo > tApagadoRodillo ? ultimo - tApagadoRodillo : 0;
-      ok = rpmMedidas >= cfg.rpmMin && rpmMedidas <= cfg.rpmMax && cvMedido <= cfg.cvMaxPct;
-      Serial.print(F(",\"tipo\":\"rpm\""));
-      jDecimal(F("valor"), rpmMedidas, 1);
-      jDecimal(F("cv"), cvMedido, 1);
-      jEntero(F("inercia_ms"), inercia);
-      jEntero(F("pulsos"), nPulsos);
-      Serial.print(F(",\"unidad\":\"rpm\""));
-      jDecimal(F("min"), cfg.rpmMin, 0);
-      jDecimal(F("max"), cfg.rpmMax, 0);
-      jBool(F("ok"), ok);
-      break;
-    }
+  if (estacion == 0) {
+    float valor = muestras ? suma : -999.0;
+    ok = muestras && valor >= cfg.tempMinC && valor <= cfg.tempMaxC;
+    Serial.print(F(",\"tipo\":\"temp\""));
+    jDecimal(F("valor"), valor, 2);
+    Serial.print(F(",\"unidad\":\"C\""));
+    jDecimal(F("min"), cfg.tempMinC, 1);
+    jDecimal(F("max"), cfg.tempMaxC, 1);
+    jBool(F("ok"), ok);
+  } else if (estacion == 1) {
+    float valor = muestras ? suma / muestras : 0;
+    ok = fabs(valor - baseLuzMv) >= cfg.luzMinMv;  // sirve si el módulo sube o baja con la luz
+    Serial.print(F(",\"tipo\":\"luz\""));
+    jDecimal(F("valor"), valor, 0);
+    jDecimal(F("base"), baseLuzMv, 0);
+    Serial.print(F(",\"unidad\":\"mV\""));
+    jDecimal(F("min"), cfg.luzMinMv, 0);
+    jBool(F("ok"), ok);
+    jEntero(F("n"), muestras);
+  } else {
+    float valor = muestras ? (suma / muestras) / baseGasMv : 0;
+    ok = valor <= cfg.gasMaxRel;
+    Serial.print(F(",\"tipo\":\"gas\""));
+    jDecimal(F("valor"), valor, 2);
+    jDecimal(F("base_mv"), baseGasMv, 0);
+    Serial.print(F(",\"unidad\":\"rel\""));
+    jDecimal(F("max"), cfg.gasMaxRel, 2);
+    jBool(F("ok"), ok);
+    jEntero(F("n"), muestras);
   }
   jCerrar();
   resultado[estacion] = ok;
   aprobada = aprobada && ok;
-  indicarMidiendo(false);
   semaforo(estacion, ok, !ok);
 }
 
@@ -401,25 +274,29 @@ void fallar(const __FlashStringHelper *motivo) {
   Serial.print(motivo);
   Serial.print('"');
   jCerrar();
-  todosRojos();
+  for (uint8_t e = 0; e < 3; e++) semaforo(e, LOW, HIGH);
   pitar(5);
   cambiarEstado(ERROR_LINEA);
 }
 
 void enviarConfig() {
   jAbrir(F("config"));
-  jEntero(F("pwm_banda"), cfg.pwmBanda);
-  jEntero(F("pwm_rodillo"), cfg.pwmRodillo);
-  jEntero(F("servo_reposo"), cfg.servoReposo);
-  jEntero(F("servo_medida"), cfg.servoMedida);
+  jEntero(F("pwm_banda1"), cfg.pwmBanda[0]);
+  jEntero(F("pwm_banda2"), cfg.pwmBanda[1]);
+  jEntero(F("luz_reposo"), cfg.luzReposo);
+  jEntero(F("luz_medida"), cfg.luzMedida);
+  jEntero(F("gas_reposo"), cfg.gasReposo);
+  jEntero(F("gas_medida"), cfg.gasMedida);
   jDecimal(F("luz_min"), cfg.luzMinMv, 0);
   jDecimal(F("temp_min"), cfg.tempMinC, 1);
   jDecimal(F("temp_max"), cfg.tempMaxC, 1);
   jDecimal(F("gas_max"), cfg.gasMaxRel, 2);
-  jDecimal(F("rpm_min"), cfg.rpmMin, 0);
-  jDecimal(F("rpm_max"), cfg.rpmMax, 0);
-  jDecimal(F("cv_max"), cfg.cvMaxPct, 1);
-  jEntero(F("timeout"), cfg.timeoutEstacionMs);
+  jEntero(F("modo_posicion"), cfg.modoPosicion);
+  jEntero(F("t_e1"), cfg.tTramo[0]);
+  jEntero(F("t_e2"), cfg.tTramo[1]);
+  jEntero(F("t_e3"), cfg.tTramo[2]);
+  jEntero(F("t_salida"), cfg.tSalida);
+  jEntero(F("timeout"), cfg.timeoutMs);
   jCerrar();
 }
 
@@ -427,16 +304,16 @@ void enviarLecturas() {
   jAbrir(F("lecturas"));
   jDecimal(F("luz_mv"), leerMv(PIN_LDR), 0);
   jDecimal(F("gas_mv"), leerMv(PIN_MQ2), 0);
-  Serial.print(F(",\"ir\":["));
-  for (uint8_t i = 0; i < 4; i++) {
+  float c = ds18b20.getTempCByIndex(0);
+  jDecimal(F("temp_c"), c > -100 ? c : -999.0, 2);
+  ds18b20.requestTemperatures();
+  Serial.print(F(",\"pos\":["));
+  for (uint8_t i = 0; i < 3; i++) {
     if (i) Serial.print(',');
-    Serial.print(motoEnEstacion(i) ? 1 : 0);
+    Serial.print(digitalRead(PIN_POS[i]) == HIGH ? 1 : 0);
   }
   Serial.print(']');
-  noInterrupts();
-  unsigned long nPulsos = pulsos;
-  interrupts();
-  jEntero(F("pulsos"), nPulsos);
+  jBool(F("boton"), digitalRead(PIN_BOTON) == LOW);
   jCerrar();
 }
 
@@ -446,18 +323,22 @@ void aplicarConfig(char *par) {
   *igual = '\0';
   const char *k = par;
   float v = atof(igual + 1);
-  if (!strcmp_P(k, PSTR("pwm_banda"))) cfg.pwmBanda = v;
-  else if (!strcmp_P(k, PSTR("pwm_rodillo"))) cfg.pwmRodillo = v;
-  else if (!strcmp_P(k, PSTR("servo_reposo"))) cfg.servoReposo = v;
-  else if (!strcmp_P(k, PSTR("servo_medida"))) cfg.servoMedida = v;
+  if (!strcmp_P(k, PSTR("pwm_banda1"))) cfg.pwmBanda[0] = v;
+  else if (!strcmp_P(k, PSTR("pwm_banda2"))) cfg.pwmBanda[1] = v;
+  else if (!strcmp_P(k, PSTR("luz_reposo"))) { cfg.luzReposo = v; moverServo(1, false); }
+  else if (!strcmp_P(k, PSTR("luz_medida"))) cfg.luzMedida = v;
+  else if (!strcmp_P(k, PSTR("gas_reposo"))) { cfg.gasReposo = v; moverServo(2, false); }
+  else if (!strcmp_P(k, PSTR("gas_medida"))) cfg.gasMedida = v;
   else if (!strcmp_P(k, PSTR("luz_min"))) cfg.luzMinMv = v;
   else if (!strcmp_P(k, PSTR("temp_min"))) cfg.tempMinC = v;
   else if (!strcmp_P(k, PSTR("temp_max"))) cfg.tempMaxC = v;
   else if (!strcmp_P(k, PSTR("gas_max"))) cfg.gasMaxRel = v;
-  else if (!strcmp_P(k, PSTR("rpm_min"))) cfg.rpmMin = v;
-  else if (!strcmp_P(k, PSTR("rpm_max"))) cfg.rpmMax = v;
-  else if (!strcmp_P(k, PSTR("cv_max"))) cfg.cvMaxPct = v;
-  else if (!strcmp_P(k, PSTR("timeout"))) cfg.timeoutEstacionMs = v;
+  else if (!strcmp_P(k, PSTR("modo_posicion"))) cfg.modoPosicion = constrain((int)v, 0, 2);
+  else if (!strcmp_P(k, PSTR("t_e1"))) cfg.tTramo[0] = v;
+  else if (!strcmp_P(k, PSTR("t_e2"))) cfg.tTramo[1] = v;
+  else if (!strcmp_P(k, PSTR("t_e3"))) cfg.tTramo[2] = v;
+  else if (!strcmp_P(k, PSTR("t_salida"))) cfg.tSalida = v;
+  else if (!strcmp_P(k, PSTR("timeout"))) cfg.timeoutMs = v;
   else {
     jAbrir(F("cfg"));
     jBool(F("ok"), false);
@@ -472,10 +353,12 @@ void aplicarConfig(char *par) {
   jCerrar();
 }
 
+bool lineaLibre() { return estado == ESPERA || estado == FIN || estado == ERROR_LINEA; }
+
 // Comandos: START;PLACA · STOP · CFG;clave=valor · CONFIG · PING · LEER
 void procesarComando(char *linea) {
   if (!strncmp_P(linea, PSTR("START;"), 6)) {
-    if (estado == ESPERA || estado == FIN || estado == ERROR_LINEA) {
+    if (lineaLibre()) {
       iniciarInspeccion(linea + 6);
     } else {
       Serial.print(F("{\"evt\":\"rechazado\",\"motivo\":\"linea ocupada ("));
@@ -518,26 +401,34 @@ void atenderSerial() {
   }
 }
 
+// Botón físico de inicio: inspección "DEMO01", "DEMO02"… sin necesidad del PC
+void atenderBoton() {
+  static unsigned long tPresionado = 0;
+  if (digitalRead(PIN_BOTON) == HIGH) { tPresionado = 0; return; }
+  if (tPresionado == 0) { tPresionado = millis(); return; }
+  if (millis() - tPresionado < 50 || !lineaLibre()) return;
+  char p[8];
+  demos = demos % 99 + 1;
+  snprintf(p, sizeof(p), "DEMO%02u", demos);
+  iniciarInspeccion(p);
+  tPresionado = 0;
+  while (digitalRead(PIN_BOTON) == LOW) {}  // esperar a que se suelte
+}
+
 void setup() {
   Serial.begin(115200);
-  for (uint8_t i = 0; i < 4; i++) {
-    pinMode(PIN_IR[i], INPUT);
-    servos[i].attach(PIN_SERVO[i], 500, 2400);
+  for (uint8_t i = 0; i < 3; i++) {
+    pinMode(PIN_POS[i], INPUT);
+    pinMode(PIN_LED_VERDE[i], OUTPUT);
+    pinMode(PIN_LED_ROJO[i], OUTPUT);
   }
-  pinMode(PIN_HALL, INPUT_PULLUP);  // además de la pull-up externa de 10k
+  pinMode(PIN_BOTON, INPUT_PULLUP);
   pinMode(PIN_BUZZER, OUTPUT);
-#if USAR_74HC595
-  pinMode(PIN_595_DATOS, OUTPUT);
-  pinMode(PIN_595_RELOJ, OUTPUT);
-  pinMode(PIN_595_CERROJO, OUTPUT);
-#else
-  pinMode(PIN_LED_VERDE, OUTPUT);
-  pinMode(PIN_LED_ROJO, OUTPUT);
-  pinMode(PIN_LED_AMARILLO, OUTPUT);
-#endif
+  servoLuz.attach(PIN_SERVO_LUZ, 500, 2400);
+  servoGas.attach(PIN_SERVO_GAS, 500, 2400);
   ds18b20.begin();
   ds18b20.setWaitForConversion(false);
-  attachInterrupt(digitalPinToInterrupt(PIN_HALL), isrHall, FALLING);
+  ds18b20.requestTemperatures();
   apagarTodo();
   apagarSemaforos();
   jAbrir(F("hola"));
@@ -553,21 +444,27 @@ void loop() {
 
   switch (estado) {
     case CALENTANDO:  // el MQ-2 necesita calentar su resistencia interna
-      if (enEstado() >= cfg.calentamientoMq2Ms) cambiarEstado(ESPERA);
+      if (enEstado() >= cfg.calentamientoMs) cambiarEstado(ESPERA);
       break;
 
     case ESPERA:
     case FIN:
     case ERROR_LINEA:
+      atenderBoton();
       break;
 
     case AVANZANDO:
-      if (motoEnEstacion(estacion)) {
-        banda(false);
-        servos[estacion].write(cfg.servoMedida);
-        cambiarEstado(DESPLEGANDO);
-      } else if (enEstado() > cfg.timeoutEstacionMs) {
-        fallar(F("la moto no llego a la estacion"));
+      if (llegoAEstacion()) {
+        bandas(false);
+        if (tieneServo(estacion)) {
+          moverServo(estacion, true);
+          cambiarEstado(DESPLEGANDO);
+        } else {
+          iniciarMedida();
+          cambiarEstado(MIDIENDO);
+        }
+      } else if (cfg.modoPosicion != 0 && enEstado() > cfg.timeoutMs) {
+        fallar(F("el carro no llego a la estacion"));
       }
       break;
 
@@ -581,15 +478,21 @@ void loop() {
     case MIDIENDO:
       if (medir()) {
         evaluar();
-        servos[estacion].write(cfg.servoReposo);
-        cambiarEstado(RETIRANDO);
+        if (tieneServo(estacion)) {
+          moverServo(estacion, false);
+          cambiarEstado(RETIRANDO);
+        } else {
+          estacion++;
+          bandas(true);
+          cambiarEstado(AVANZANDO);
+        }
       }
       break;
 
     case RETIRANDO:
       if (enEstado() >= T_SERVO_MS) {
-        banda(true);
-        if (estacion < 3) {
+        bandas(true);
+        if (estacion < 2) {
           estacion++;
           cambiarEstado(AVANZANDO);
         } else {
@@ -599,23 +502,20 @@ void loop() {
       break;
 
     case SALIENDO:
-      if (enEstado() >= T_SALIDA_MS) {
-        banda(false);
+      if (enEstado() >= cfg.tSalida) {
+        bandas(false);
         unsigned long duracion = millis() - tInicioInspeccion;
         jAbrir(F("fin"));
         jTexto(F("placa"), placa);
         jBool(F("aprobada"), aprobada);
         Serial.print(F(",\"pruebas\":["));
-        for (uint8_t i = 0; i < 4; i++) {
+        for (uint8_t i = 0; i < 3; i++) {
           if (i) Serial.print(',');
           Serial.print(resultado[i] ? F("true") : F("false"));
         }
         Serial.print(']');
         jEntero(F("duracion_ms"), duracion);
         jCerrar();
-#if !USAR_74HC595
-        semaforo(0, aprobada, !aprobada);  // resultado global en los 3 LEDs
-#endif
         pitar(aprobada ? 1 : 3);
         cambiarEstado(FIN);
       }

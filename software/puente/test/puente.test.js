@@ -33,8 +33,9 @@ test("normalizarPlaca y validarCfg", () => {
   assert.equal(normalizarPlaca(" abc 12d "), "ABC12D");
   assert.equal(normalizarPlaca("ABC;12D"), null);
   assert.equal(normalizarPlaca(""), null);
-  assert.deepEqual(validarCfg("pwm_banda", "120.6"), { valor: 121 });
-  assert.ok(validarCfg("pwm_banda", 300).error);
+  assert.deepEqual(validarCfg("pwm_banda1", "120.6"), { valor: 121 });
+  assert.ok(validarCfg("pwm_banda1", 300).error);
+  assert.ok(validarCfg("modo_posicion", 3).error);
   assert.ok(validarCfg("inventada", 1).error);
 });
 
@@ -46,7 +47,7 @@ test("inspección completa aprobada con el simulador", async () => {
   const doc = await p;
   assert.equal(doc.placa, "ABC12D");
   assert.equal(doc.resultado, "aprobada");
-  assert.deepEqual(doc.pruebas.map((x) => x.tipo), ["luz", "temp", "gas", "rpm"]);
+  assert.deepEqual(doc.pruebas.map((x) => x.tipo), ["temp", "luz", "gas"]);
   assert.ok(doc.linea_base.luz_mv > 0);
   sim.cerrar();
 });
@@ -54,13 +55,13 @@ test("inspección completa aprobada con el simulador", async () => {
 test("fallas activadas producen rechazo en la prueba correspondiente", async () => {
   const { sim, proxima, listo } = montar();
   await listo;
-  sim.fallas.rueda = true;
+  sim.fallas.faro = true;
   const p = proxima();
   sim.escribir("START;XYZ99");
   const doc = await p;
   assert.equal(doc.resultado, "rechazada");
-  assert.equal(doc.pruebas.find((x) => x.tipo === "rpm").ok, false);
-  assert.equal(doc.pruebas.find((x) => x.tipo === "luz").ok, true);
+  assert.equal(doc.pruebas.find((x) => x.tipo === "luz").ok, false);
+  assert.equal(doc.pruebas.find((x) => x.tipo === "temp").ok, true);
   sim.cerrar();
 });
 

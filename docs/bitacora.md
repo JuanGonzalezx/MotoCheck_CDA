@@ -27,3 +27,9 @@ Formato:
   - Pines nuevos en `hardware/conexiones_uno.md`. Con 5 V, el MQ-2 y el Hall ya no necesitan divisor.
   - El protocolo serial no cambió, así que el puente y el panel funcionan igual. El origen de los datos reales ahora es `controlador`.
 - **Prueba de servos (Juan David, PC de Juan Diego):** el código compiló, pero la carga falló con `not in sync` y luego `Acceso denegado` en COM11. Causas probables: DIP fuera de 3+4 ON y servo conectado durante la carga. **Pendiente repetir.**
+
+## 2026-11-28 (tarde) — Claude
+- **Maqueta real (fotos del equipo):** 3 estaciones (E1 temperatura fija a la izquierda, E2 faro con servo, E3 gases con servo), 2 bandas que se juntan entre E2 y E3, buzzer a la salida, 3 sensores PIR de cúpula, LEDs con 330 Ω. **Sin sensor Hall.**
+- Firmware v0.4-uno: parada por tiempo (los PIR no detectan el carro) con modo opcional por sensor; bandas con PWM independiente; botón de inicio en A5. Compila (52 % de la flash, 23 % de la RAM).
+- Guía de conexiones con el código: https://claude.ai/artifact/1buR8ht8GYKJEoQg8onQem
+- **Pendiente:** calibrar `t_e1`, `t_e2`, `t_e3`, `t_salida` y los ángulos de los servos en la maqueta.

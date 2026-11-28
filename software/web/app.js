@@ -9,13 +9,11 @@ const ICONOS = {
   luz: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   temp: '<svg viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 10-4 0v9.8a4 4 0 104 0z"/><path d="M12 9v7"/></svg>',
   gas: '<svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 10-3-3M3 12h15a3 3 0 11-3 3M3 16h7"/></svg>',
-  rpm: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7M12 14v7M3 12h7M14 12h7"/></svg>',
 };
 const ESTACIONES = [
-  { tipo: "luz", nombre: "Faro", sensor: "Fotocelda LDR" },
   { tipo: "temp", nombre: "Temperatura", sensor: "DS18B20" },
-  { tipo: "gas", nombre: "Gases", sensor: "MQ-2" },
-  { tipo: "rpm", nombre: "Rueda", sensor: "Hall + rodillo" },
+  { tipo: "luz", nombre: "Faro", sensor: "Fotocelda + servo" },
+  { tipo: "gas", nombre: "Gases", sensor: "MQ-2 + servo" },
 ];
 const FASES = {
   CALENTANDO: "Calentando sensor de gases", ESPERA: "Lista para inspeccionar", AVANZANDO: "Banda avanzando",
@@ -30,12 +28,15 @@ const VISTAS = {
   config: { grupo: "Configuración", titulo: "Umbrales y sensores", descripcion: "Ajusta los criterios de cada prueba, los ángulos de los servos y la velocidad de los motores." },
 };
 const ETIQUETAS_CFG = {
-  luz_min: "Faro: contraste mínimo (mV)", temp_min: "Temperatura mínima (°C)", temp_max: "Temperatura máxima (°C)",
-  gas_max: "Gases: relación máxima (× base)", rpm_min: "Rueda: RPM mínimas", rpm_max: "Rueda: RPM máximas",
-  cv_max: "Rueda: CV máximo (%)", pwm_banda: "PWM de la banda (0–255)", pwm_rodillo: "PWM del rodillo (0–255)",
-  servo_reposo: "Servo: ángulo de reposo (°)", servo_medida: "Servo: ángulo de medida (°)", timeout: "Tiempo máximo por estación (ms)",
+  temp_min: "E1 temperatura mínima (°C)", temp_max: "E1 temperatura máxima (°C)",
+  luz_min: "E2 faro: contraste mínimo (mV)", gas_max: "E3 gases: relación máxima (× base)",
+  luz_reposo: "Servo luz: reposo (°)", luz_medida: "Servo luz: medida (°)",
+  gas_reposo: "Servo gases: reposo (°)", gas_medida: "Servo gases: medida (°)",
+  pwm_banda1: "PWM banda 1 (0–255)", pwm_banda2: "PWM banda 2 (0–255)",
+  modo_posicion: "Parada: 0 tiempo · 1 IR · 2 PIR", t_e1: "Tiempo hasta E1 (ms)", t_e2: "Tiempo E1 → E2 (ms)",
+  t_e3: "Tiempo E2 → E3 (ms)", t_salida: "Tiempo de salida (ms)", timeout: "Tiempo máximo con sensor (ms)",
 };
-const FALLAS = { faro: "Faro débil", temp: "Motor recalentado", gas: "Gases altos", rueda: "Rueda frenada", atasco: "Atasco en la banda (E3)" };
+const FALLAS = { temp: "Motor recalentado", faro: "Faro débil", gas: "Gases altos", atasco: "Atasco antes de E3" };
 
 let estado = null;
 let estaciones = [];
@@ -43,10 +44,9 @@ let estaciones = [];
 // ---------- utilidades ----------
 function describirPrueba(p, cfg = {}) {
   switch (p.tipo) {
-    case "luz": return { valor: `${num(p.valor - p.base)} mV`, criterio: `Contraste ≥ ${num(p.min)} mV · ambiente ${num(p.base)} mV` };
+    case "luz": return { valor: `${num(Math.abs(p.valor - p.base))} mV`, criterio: `Contraste ≥ ${num(p.min)} mV · ambiente ${num(p.base)} mV` };
     case "temp": return { valor: p.valor <= -999 ? "Sin sensor" : `${num(p.valor, 1)} °C`, criterio: `Entre ${num(p.min)} y ${num(p.max)} °C` };
     case "gas": return { valor: `×${num(p.valor, 2)}`, criterio: `≤ ×${num(p.max, 2)} de la línea base (${num(p.base_mv)} mV)` };
-    case "rpm": return { valor: `${num(p.valor)} RPM`, criterio: `${num(p.min)}–${num(p.max)} RPM · CV ${num(p.cv, 1)} % (≤ ${num(cfg.cv_max ?? 10)} %) · inercia ${num(p.inercia_ms)} ms` };
     default: return { valor: String(p.valor), criterio: "" };
   }
 }
@@ -195,7 +195,7 @@ $("#btn-detener").addEventListener("click", async () => {
 // ---------- historial ----------
 let historial = [];
 async function cargarHistorial() {
-  $("#tabla-historial").innerHTML = esqueleto(8);
+  $("#tabla-historial").innerHTML = esqueleto(7);
   historial = await api(`/api/inspecciones?limite=1000&placa=${encodeURIComponent($("#buscar").value)}`);
   pintarHistorial();
 }
@@ -218,9 +218,9 @@ function pintarHistorial() {
   $("#tabla-historial").innerHTML = filas.map((d) => `<tr data-id="${esc(d.id)}">
     <td>${fecha(d.inicio)}</td><td class="placa">${esc(d.placa)}</td>
     <td><span class="insignia ${d.resultado}">${esc(d.resultado)}</span></td>
-    ${celda(d, "luz")}${celda(d, "temp")}${celda(d, "gas")}${celda(d, "rpm")}
+    ${celda(d, "temp")}${celda(d, "luz")}${celda(d, "gas")}
     <td>${num(d.duracion_ms / 1000, 1)} s</td></tr>`).join("")
-    || `<tr><td colspan="8" class="vacio">No hay inspecciones con estos filtros.</td></tr>`;
+    || `<tr><td colspan="7" class="vacio">No hay inspecciones con estos filtros.</td></tr>`;
 }
 
 let temporizadorBusqueda;
@@ -235,13 +235,13 @@ $("#tabla-historial").addEventListener("click", (ev) => {
 async function descargarCsv() {
   const docs = await api("/api/inspecciones?limite=1000");
   const n = (v) => (Number.isFinite(v) ? String(v).replace(".", ",") : "");
-  const cab = ["id", "placa", "resultado", "inicio", "duracion_s", "luz_mv", "luz_base_mv", "luz_ok", "temp_c", "temp_ok",
-    "gas_rel", "gas_ok", "rpm", "rpm_cv_pct", "rpm_inercia_ms", "rpm_ok", "motivo", "origen", "firmware"];
+  const cab = ["id", "placa", "resultado", "inicio", "duracion_s", "temp_c", "temp_ok", "luz_mv", "luz_base_mv", "luz_ok",
+    "gas_rel", "gas_ok", "motivo", "origen", "firmware"];
   const filas = docs.map((d) => {
     const p = Object.fromEntries(d.pruebas.map((x) => [x.tipo, x]));
     return [d.id, d.placa, d.resultado, new Date(d.inicio).toISOString(), n(d.duracion_ms / 1000),
-      n(p.luz?.valor), n(p.luz?.base), p.luz?.ok ?? "", n(p.temp?.valor), p.temp?.ok ?? "",
-      n(p.gas?.valor), p.gas?.ok ?? "", n(p.rpm?.valor), n(p.rpm?.cv), n(p.rpm?.inercia_ms), p.rpm?.ok ?? "",
+      n(p.temp?.valor), p.temp?.ok ?? "", n(p.luz?.valor), n(p.luz?.base), p.luz?.ok ?? "",
+      n(p.gas?.valor), p.gas?.ok ?? "",
       d.motivo ?? "", d.origen, d.firmware ?? ""].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";");
   });
   const blob = new Blob(["﻿" + [cab.join(";"), ...filas].join("\r\n")], { type: "text/csv;charset=utf-8" });
@@ -284,8 +284,8 @@ async function cargarEstadisticas() {
     kpi("Rechazadas", num(e.rechazadas)),
     kpi("Errores / detenidas", `${num(e.errores)} / ${num(e.detenidas)}`),
   ].join("");
-  const dec = { luz: 0, temp: 2, gas: 2, rpm: 1 };
-  const unidad = { luz: " mV", temp: " °C", gas: "", rpm: " RPM" };
+  const dec = { luz: 0, temp: 2, gas: 2 };
+  const unidad = { luz: " mV", temp: " °C", gas: "" };
   $("#tabla-pruebas").innerHTML = ESTACIONES.map(({ tipo, nombre }) => {
     const p = e.por_prueba[tipo];
     if (!p) return `<tr><td>${nombre}</td><td colspan="6" class="sutil">Sin datos</td></tr>`;

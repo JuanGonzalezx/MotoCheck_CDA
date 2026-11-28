@@ -24,18 +24,22 @@ if ! cmp -s "$DIR/motocheck_uno/pines.h" "$DIR/motocheck_diagnostico/pines.h"; t
   exit 1
 fi
 
+# Versiones de un solo archivo (pines.h pegado dentro) para copiar y pegar en Arduino IDE
+for s in motocheck_uno motocheck_diagnostico; do
+  mkdir -p "$DIR/copiar_y_pegar/$s"
+  python3 - "$DIR/$s/$s.ino" "$DIR/$s/pines.h" "$DIR/copiar_y_pegar/$s/$s.ino" <<'PY'
+import sys
+ino, pines, salida = sys.argv[1:4]
+p = open(pines, encoding="utf8").read().replace("#pragma once\n", "").replace("#include <Arduino.h>\n", "")
+s = open(ino, encoding="utf8").read().replace('#include "pines.h"\n', "// ---------- Mapa de pines (copia de pines.h) ----------\n" + p.strip() + "\n")
+open(salida, "w", encoding="utf8").write("// GENERADO por firmware/compilar.sh: no editar aquí; editar el sketch y pines.h.\n" + s)
+PY
+  SKETCHES+=("$DIR/copiar_y_pegar/$s")
+done
+
 for s in "${SKETCHES[@]}"; do
   echo "== Compilando $(basename "$s")"
   arduino-cli compile --fqbn "$FQBN" --warnings all "$s"
 done
 
-# Variante con 74HC595 (8 LEDs): se compila una copia con USAR_74HC595 = 1
-TMP="$(mktemp -d)"
-for s in motocheck_uno motocheck_diagnostico; do
-  cp -R "$DIR/$s" "$TMP/$s"
-  sed -i.bak 's/#define USAR_74HC595 0/#define USAR_74HC595 1/' "$TMP/$s/pines.h" && rm "$TMP/$s/pines.h.bak"
-  echo "== Compilando $s (74HC595)"
-  arduino-cli compile --fqbn "$FQBN" --warnings all "$TMP/$s"
-done
-rm -rf "$TMP"
 echo "OK: todos los sketches compilan."

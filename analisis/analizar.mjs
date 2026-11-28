@@ -7,7 +7,7 @@
 //   node analisis/analizar.mjs --inspecciones ruta.jsonl
 //
 // Condición conocida de cada moto (P7): se codifica en el prefijo de la placa.
-//   BUE = buena · FAR = faro débil · TMP = motor caliente · GAS = gases · RUE = rueda frenada
+//   BUE = buena · FAR = faro débil · TMP = motor caliente · GAS = gases
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,7 +23,6 @@ export const CONDICIONES = {
   FAR: { nombre: "Faro débil", falla: "luz" },
   TMP: { nombre: "Motor caliente", falla: "temp" },
   GAS: { nombre: "Gases altos", falla: "gas" },
-  RUE: { nombre: "Rueda frenada", falla: "rpm" },
 };
 const CRITERIOS = {
   p1: "Error medio absoluto ≤ 5 mm", p2: "R² ≥ 0,90", p3: "CV ≤ 5 %", p4: "Error absoluto ≤ 1 °C",
@@ -103,7 +102,7 @@ export function analizar({ docs, hojas }) {
 
   // P3 repetibilidad de la luz (motos con faro bueno: todas menos FAR)
   const luces = docs.filter((d) => condicionDe(d.placa) && condicionDe(d.placa) !== "FAR")
-    .map((d) => prueba(d, "luz")).filter(Boolean).map((p) => p.valor - p.base);
+    .map((d) => prueba(d, "luz")).filter(Boolean).map((p) => Math.abs(p.valor - p.base));
   if (luces.length >= 2) {
     const s = resumen(luces);
     r.p3 = { disponible: true, ...s, cumple: s.cv_pct <= 5 };

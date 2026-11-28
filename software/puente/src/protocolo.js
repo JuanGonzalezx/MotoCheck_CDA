@@ -5,21 +5,25 @@ export const FASES = [
   "RETIRANDO", "SALIENDO", "FIN", "ERROR",
 ];
 export const FASES_LIBRES = ["ESPERA", "FIN", "ERROR"];
-export const TIPOS_PRUEBA = ["luz", "temp", "gas", "rpm"];
-export const NOMBRES_PRUEBA = { luz: "Faro", temp: "Temperatura", gas: "Gases", rpm: "Rueda" };
+export const TIPOS_PRUEBA = ["temp", "luz", "gas"];  // orden de las estaciones E1, E2, E3
+export const NOMBRES_PRUEBA = { temp: "Temperatura", luz: "Faro", gas: "Gases" };
 
 export const CLAVES_CFG = {
-  pwm_banda: { min: 0, max: 255, defecto: 150, entero: true },
-  pwm_rodillo: { min: 0, max: 255, defecto: 170, entero: true },
-  servo_reposo: { min: 0, max: 180, defecto: 0, entero: true },
-  servo_medida: { min: 0, max: 180, defecto: 90, entero: true },
-  luz_min: { min: 0, max: 5000, defecto: 900 },
-  temp_min: { min: -10, max: 125, defecto: 30 },
-  temp_max: { min: -10, max: 125, defecto: 60 },
+  pwm_banda1: { min: 0, max: 255, defecto: 160, entero: true },
+  pwm_banda2: { min: 0, max: 255, defecto: 160, entero: true },
+  luz_reposo: { min: 0, max: 180, defecto: 0, entero: true },
+  luz_medida: { min: 0, max: 180, defecto: 90, entero: true },
+  gas_reposo: { min: 0, max: 180, defecto: 0, entero: true },
+  gas_medida: { min: 0, max: 180, defecto: 90, entero: true },
+  luz_min: { min: 0, max: 5000, defecto: 150 },
+  temp_min: { min: -10, max: 125, defecto: 15 },
+  temp_max: { min: -10, max: 125, defecto: 45 },
   gas_max: { min: 1, max: 10, defecto: 1.5 },
-  rpm_min: { min: 0, max: 2000, defecto: 80 },
-  rpm_max: { min: 0, max: 2000, defecto: 400 },
-  cv_max: { min: 0, max: 100, defecto: 10 },
+  modo_posicion: { min: 0, max: 2, defecto: 0, entero: true },
+  t_e1: { min: 0, max: 30000, defecto: 1500, entero: true },
+  t_e2: { min: 0, max: 30000, defecto: 2500, entero: true },
+  t_e3: { min: 0, max: 30000, defecto: 3500, entero: true },
+  t_salida: { min: 0, max: 30000, defecto: 3000, entero: true },
   timeout: { min: 3000, max: 60000, defecto: 15000, entero: true },
 };
 

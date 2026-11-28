@@ -26,7 +26,7 @@ export function calcularEstadisticas(docs) {
       porPrueba[p.tipo].total++;
       if (!p.ok) porPrueba[p.tipo].fallas++;
       // Para el faro se analiza el contraste (valor − luz ambiente), que es lo que se evalúa
-      const v = p.tipo === "luz" && Number.isFinite(p.base) ? p.valor - p.base : p.valor;
+      const v = p.tipo === "luz" && Number.isFinite(p.base) ? Math.abs(p.valor - p.base) : p.valor;
       if (Number.isFinite(v) && v > -999) porPrueba[p.tipo].valores.push(v);
     }
   }

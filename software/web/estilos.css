@@ -128,14 +128,14 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .dos-columnas.config { grid-template-columns: 3fr 2fr; }
 
 /* ---------- Línea de estaciones ---------- */
-.progreso { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+.progreso { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
 .paso { height: 6px; border-radius: 999px; background: var(--borde); }
 .paso.proceso { background: linear-gradient(90deg, var(--proceso) 50%, var(--borde) 50%); background-size: 200% 100%; animation: avanza 1.2s linear infinite; }
 .paso.ok { background: var(--ok); }
 .paso.falla { background: var(--falla); }
 @keyframes avanza { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
-.estaciones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+.estaciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
 .estacion {
   background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra);
   padding: 1.1rem 1.2rem; display: flex; flex-direction: column; gap: .5rem; min-height: 190px; position: relative; overflow: hidden;
@@ -220,7 +220,6 @@ dialog .tabla-tarjeta { box-shadow: none; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
-  .estaciones, .progreso { grid-template-columns: repeat(2, 1fr); }
   .dos-columnas, .dos-columnas.config { grid-template-columns: 1fr; }
 }
 @media (max-width: 860px) {

@@ -1,37 +1,31 @@
-// pines.h — mapa de pines de MotoCheck Lab en la placa UNO+WiFi R3
-// (lado ATmega328P, programado como "Arduino Uno"; lógica de 5 V).
-// Fuente única: firmware/motocheck_uno/pines.h. El sketch de diagnóstico
-// tiene una copia idéntica; compilar.sh falla si las dos difieren.
-// Detalle eléctrico: hardware/conexiones_uno.md
+// pines.h — mapa de pines de MotoCheck Lab (Arduino UNO / placa UNO+WiFi, DIP 3 y 4 en ON).
+// Maqueta: 3 estaciones (E1 temperatura, E2 faro, E3 gases) sobre 2 bandas.
+// Fuente única: firmware/motocheck_uno/pines.h. El sketch de diagnóstico tiene
+// una copia idéntica; compilar.sh falla si las dos difieren.
+// Conexiones y resistencias: hardware/conexiones_uno.md
 #pragma once
 #include <Arduino.h>
 
-// D0/D1 quedan para el USB serial (interruptores DIP 3 y 4 en ON).
+// D0/D1 quedan para el USB serial.
 
-// Entradas
-const uint8_t PIN_LDR = A0;        // divisor: 5V -> LDR -> A0 -> 10k -> GND
-const uint8_t PIN_MQ2 = A1;        // AO del módulo MQ-2, directo (5 V)
-const uint8_t PIN_DS18B20 = A2;    // OneWire, pull-up 4k7 a 5V
-const uint8_t PIN_HALL = 2;        // INT0. A3144 a 5V, pull-up 10k a 5V
-const uint8_t PIN_IR[4] = {4, 7, 8, 12};  // FC-51: LOW = moto detectada
+// Sensores de posición/presencia por estación (PIR HC-SR501, o FC-51 si se cambian)
+const uint8_t PIN_POS[3] = {2, 3, 4};   // E1, E2, E3
 
-// Salidas
-const uint8_t PIN_SERVO[4] = {3, 9, 10, 11};  // la librería Servo usa el Timer1
-const uint8_t PIN_MOTOR_BANDA = 5;    // L298N ENA (PWM Timer0). IN1=5V, IN2=GND
-const uint8_t PIN_MOTOR_RODILLO = 6;  // L298N ENB (PWM Timer0). IN3=5V, IN4=GND
-const uint8_t PIN_BUZZER = 13;        // también enciende el LED "L" de la placa
+// Bandas (L298N: IN1/IN3 a 5V, IN2/IN4 a GND, sin jumpers en ENA/ENB)
+const uint8_t PIN_BANDA[2] = {5, 6};    // ENA banda 1, ENB banda 2 (PWM Timer0)
 
-// Señalización: 3 pines libres (A3, A4, A5).
-// 0 = 3 LEDs globales directos (verde, rojo, amarillo "midiendo").
-// 1 = registro 74HC595 con 8 LEDs (verde/rojo por estación: Q0..Q7 = V1 R1 V2 R2 V3 R3 V4 R4).
-#define USAR_74HC595 0
+// Sensores de las pruebas
+const uint8_t PIN_DS18B20 = 7;          // E1 temperatura (1-Wire)
+const uint8_t PIN_LDR = A0;             // E2 fotocelda
+const uint8_t PIN_MQ2 = A1;             // E3 gases (AO)
 
-#if USAR_74HC595
-const uint8_t PIN_595_DATOS = A3;    // DS    (pin 14 del 74HC595)
-const uint8_t PIN_595_RELOJ = A4;    // SH_CP (pin 11)
-const uint8_t PIN_595_CERROJO = A5;  // ST_CP (pin 12)
-#else
-const uint8_t PIN_LED_VERDE = A3;
-const uint8_t PIN_LED_ROJO = A4;
-const uint8_t PIN_LED_AMARILLO = A5;
-#endif
+// Servos: E1 no tiene servo (sensor fijo)
+const uint8_t PIN_SERVO_LUZ = 9;        // E2
+const uint8_t PIN_SERVO_GAS = 10;       // E3
+
+// LEDs con resistencia de 330 ohmios: verde y rojo por estación
+const uint8_t PIN_LED_VERDE[3] = {8, 12, A2};
+const uint8_t PIN_LED_ROJO[3] = {11, 13, A3};
+
+const uint8_t PIN_BUZZER = A4;          // tone(): sirve buzzer activo o pasivo
+const uint8_t PIN_BOTON = A5;           // botón de inicio opcional, a GND (INPUT_PULLUP)
