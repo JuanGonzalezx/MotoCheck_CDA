@@ -43,9 +43,15 @@ Con 5 V, **solo los LEDs** necesitan resistencia, siempre que los sensores sean 
 
 ## Alimentación
 
-- **Arduino:** USB del portátil. Los sensores, LEDs y buzzer toman de su 5V.
-- **L298N:** adaptador de 9 V en +12V y GND. Los servos toman 5V de la salida de 5V del L298N (o de un LM2596 ajustado a 5,0 V), nunca del Arduino.
-- **Tierra común:** GND del Arduino, GND del L298N/adaptador y la tierra común de los LEDs y sensores, todos unidos.
+Los pines no cambian; solo se reparte la corriente:
+
+- **Fuente externa de 5 V** → una línea roja de la protoboard: rojo de los **2 servos** y VCC del **MQ-2** (unos 150 mA).
+- **5V del Arduino** (USB) → otra línea roja: **3 PIR**, **DS18B20** y **fotocelda**. LEDs y buzzer salen de sus pines.
+- **Adaptador de 9 V** → bornes 12V y GND del L298N (motores), con el jumper 5V-EN puesto.
+- **Tierra común:** negativo de la fuente de 5 V + GND del Arduino + GND del L298N + tierras de sensores y LEDs, todos unidos.
+- **Nunca** unir el + de la fuente externa con el 5V del Arduino.
+
+Sin adaptador de 9 V: la fuente de 5 V (de 2 A o más) va al borne 12V y al borne 5V del L298N, sin el jumper 5V-EN. Los motores van más lentos (el L298N pierde unos 2 V): subir `pwm_banda1` y `pwm_banda2` hasta 255.
 
 ## Sensores de cúpula (PIR)
 
