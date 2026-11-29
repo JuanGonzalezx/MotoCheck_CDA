@@ -2,10 +2,10 @@
 //
 //   node herramientas/consola.js --puertos
 //       lista los puertos serie (el Arduino aparece como CH340 / wch)
-//   node herramientas/consola.js COM10 s@3000 s l@4000 z
-//       abre COM10 a 115200, espera el arranque y envía cada comando;
+//   node herramientas/consola.js COM11 s@3000 s l@4000 z
+//       abre COM11 a 115200, espera el arranque y envía cada comando;
 //       "@ms" = cuánto escuchar después de ese comando (por defecto 1500 ms)
-//   node herramientas/consola.js COM10
+//   node herramientas/consola.js COM11
 //       modo interactivo: lo que se escribe se envía, Ctrl+C para salir
 //
 // Todo lo que responde el Arduino se imprime tal cual. Código de salida 1 si no se pudo abrir el puerto.

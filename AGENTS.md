@@ -68,11 +68,11 @@ El Arduino es el puerto que dice **CH340 / wch / USB-SERIAL**. Si hay varios COM
 ### 5. Cargar y probar el diagnóstico
 
 ```powershell
-arduino-cli upload -p COM10 --fqbn arduino:avr:uno firmware\motocheck_diagnostico
-node software\puente\herramientas\consola.js COM10 s@4000 s l@4000 z@2000
+arduino-cli upload -p COM11 --fqbn arduino:avr:uno firmware\motocheck_diagnostico
+node software\puente\herramientas\consola.js COM11 s@4000 s l@4000 z@2000
 ```
 
-(Cambia `COM10` por el puerto real.) Comandos del diagnóstico:
+(Cambia `COM11` por el puerto real.) Comandos del diagnóstico:
 
 | Comando | Qué hace | Qué verificar |
 |---|---|---|
@@ -89,14 +89,14 @@ Para mover servos o bandas, pide al usuario que **vuelva a conectar la alimentac
 ### 6. Cargar la línea completa
 
 ```powershell
-arduino-cli upload -p COM10 --fqbn arduino:avr:uno firmware\motocheck_uno
-node software\puente\herramientas\consola.js COM10 PING CONFIG LEER
+arduino-cli upload -p COM11 --fqbn arduino:avr:uno firmware\motocheck_uno
+node software\puente\herramientas\consola.js COM11 PING CONFIG LEER
 ```
 
 Al arrancar responde `{"evt":"hola",...,"version":"0.4-uno"}` y pasa 30 s en `CALENTANDO` (MQ-2). Después:
 
 ```powershell
-node software\puente\herramientas\consola.js COM10 "START;BUE01@30000"
+node software\puente\herramientas\consola.js COM11 "START;BUE01@30000"
 ```
 
 Una inspección completa dura unos 24 s y termina con `{"evt":"fin",...}`. Protocolo completo: `docs/specs/protocolo_serial.md`.
@@ -107,7 +107,7 @@ Una inspección completa dura unos 24 s y termina con `{"evt":"fin",...}`. Proto
 
 ```powershell
 cd software\puente
-copy .env.example .env        # editar: SERIAL_PORT=COM10
+copy .env.example .env        # editar: SERIAL_PORT=COM11
 npm start                     # http://localhost:3000
 npm run simular               # sin Arduino, para mostrar el panel
 npm test                      # pruebas del software
