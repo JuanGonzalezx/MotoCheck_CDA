@@ -122,6 +122,7 @@ npm test                      # pruebas del software
 | Temperatura "sin sensor" o −127 | Cable de datos del DS18B20 en D7; si no es módulo, falta la 4,7 kΩ a 5V |
 | Servos tiemblan o la placa se reinicia | Falta tierra común (GND Arduino ↔ GND L298N) o mover el adaptador a 6 V |
 | Una banda gira al revés | Invertir los dos cables de ese motor en su borne del L298N |
+| Un motor no gira (ni zumba) con `b 160` o `c 160` | Revisar los IN del L298N: deben quedar **IN1 → 5V, IN2 → GND, IN3 → 5V, IN4 → GND**. Si IN1 e IN2 están los dos en 5V, el motor queda frenado; si IN3/IN4 no tienen cable, el motor 2 no responde. ENA → D5 y ENB → D6 sin jumper (si con `b 0` no para, ENA quedó en el pin de 5V del par) |
 
 ## Reglas
 
