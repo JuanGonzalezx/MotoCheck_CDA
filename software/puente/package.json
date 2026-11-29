@@ -4,12 +4,15 @@
   "description": "Puente MotoCheck Lab: puerto serial del Arduino -> MongoDB Atlas -> panel web en tiempo real",
   "type": "module",
   "main": "src/index.js",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node src/index.js",
     "simular": "node src/index.js --simular",
     "puertos": "node src/index.js --puertos",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "consola": "node herramientas/consola.js"
   },
   "dependencies": {
     "@serialport/parser-readline": "^12.0.0",

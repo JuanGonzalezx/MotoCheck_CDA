@@ -16,6 +16,13 @@ Autores: Juan Diego Rendón Tabares · Juan David Ocampo González.
 
 > Prototipo didáctico. No reemplaza la Revisión Técnico-Mecánica y de Emisiones Contaminantes, que solo realizan los CDA acreditados por ONAC.
 
+## Cargar y probar en el laboratorio (PC con Codex)
+
+1. `git clone https://github.com/JuanGonzalezx/MotoCheck_CDA.git` y abrir Codex en esa carpeta.
+2. Pegarle el texto de [`docs/codex_metaprompt.md`](docs/codex_metaprompt.md). Codex sigue [`AGENTS.md`](AGENTS.md): instala arduino-cli y Node, compila, carga el diagnóstico, prueba cada pieza y ayuda a calibrar.
+
+Conexiones y pines: [`hardware/conexiones_uno.md`](hardware/conexiones_uno.md) y la guía https://claude.ai/artifact/1buR8ht8GYKJEoQg8onQem
+
 ## Estructura
 
 ```
