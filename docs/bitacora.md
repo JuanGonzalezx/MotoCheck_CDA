@@ -50,3 +50,7 @@ Formato:
 - Primer recorrido. Con estado inicial `000`, el carro pasó frente a E1 y llegó a E2, según observación del equipo. E1 y E2 siguieron en `0`. E3 pasó a `1` durante el recorrido. La parada estaba configurada para una activación de E1 o E2, con límite de 3,5 s. La consola confirmó `b 0` al llegar al límite.
 - Segundo recorrido, enfocado en E2. La parada se configuró para una activación nueva en cualquiera de los tres PIR o al límite de 1,5 s. Los tres quedaron en `000` durante el pulso y la consola confirmó la parada por tiempo. El equipo confirmó que el carro llegó a E2 y se cayó. La distancia entre el carro y la cúpula quedó sin medir. El alcance de detección del carro sigue indeterminado.
 - La banda 1 transportó el carro a PWM 120. Quedó pendiente verificar el movimiento de la banda 2 con el L298N de repuesto e igualar las velocidades de ambas bandas. Después, cargar la línea completa, verificar la lectura de temperatura de E1 y calibrar `t_e1`, `t_e2`, `t_e3` y `t_salida` antes de guardar valores por defecto y validar una inspección completa.
+
+## 2026-11-30 — Codex y equipo de laboratorio
+- El Arduino con el sketch de diagnóstico se identificó en `COM8` (USB-SERIAL CH340). La consola de COM8 confirmó el mensaje de arranque de MotoCheck.
+- Con el motor 2 separado de la bornera `OUT1/OUT2`, se envió `b 120` durante 1,2 s y luego `b 0`. El equipo confirmó que la banda 1 giró y se detuvo. El motor 2 quedó pendiente de comprobar por separado.
