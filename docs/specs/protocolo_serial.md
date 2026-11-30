@@ -32,7 +32,7 @@
 | `gas_reposo` / `gas_medida` | int | 90 / 0 | 0–180 | Ángulos del servo de gases (E3) |
 | `luz_min` | float mV | 150 | 0–5000 | Diferencia mínima \|faro − ambiente\| |
 | `temp_min` / `temp_max` | float °C | 10 / 65 | −10–125 | Ventana de temperatura aceptada (E1) |
-| `gas_min` | float | 1.15 | 1.01–10 | Relación mínima lectura / línea base (E3) |
+| `gas_min` | float | 1.35 | 1.01–10 | Relación mínima lectura / línea base (E3) |
 | `modo_posicion` | int | 0 | 0–2 | 0 = por tiempo, 1 = sensor IR (LOW), 2 = PIR (HIGH) |
 | `t_e1` / `t_e2` / `t_e3` | ms | 250 / 1200 / 2550 | 0–30000 | Tramos de banda: entrada→E1, E1→E2, E2→E3 (modo 0) |
 | `t_salida` | ms | 1000 | 0–30000 | Banda después de E3 |
@@ -81,7 +81,7 @@
 ← {"evt":"prueba","tipo":"luz","valor":905,"base":1800,"unidad":"mV","min":150,"ok":true,"n":30}
 ← {"evt":"estado","fase":"RETIRANDO","estacion":2}
    … estación 3 igual que la 2 …
-← {"evt":"prueba","tipo":"gas","valor":1.21,"base_mv":410,"unidad":"rel","min":1.15,"ok":true,"n":80}
+← {"evt":"prueba","tipo":"gas","valor":1.51,"base_mv":410,"unidad":"rel","min":1.35,"ok":true,"n":80}
 ← {"evt":"estado","fase":"SALIENDO","estacion":3}
 ← {"evt":"fin","placa":"ABC12D","aprobada":true,"pruebas":[true,true,true],"duracion_ms":24030}
 ← {"evt":"estado","fase":"FIN","estacion":3}

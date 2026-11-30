@@ -18,7 +18,7 @@ Un documento por moto que entra a la línea, sin importar cómo termine.
   pruebas: [                   // en el orden de las estaciones; puede tener menos de 4 si hubo error
     { tipo: "luz",  valor: 1650, base: 120, unidad: "mV", min: 900, ok: true, n: 30, ts: ISODate },
     { tipo: "temp", valor: 41.25, unidad: "C", min: 30, max: 60, ok: true, ts: ISODate },
-    { tipo: "gas",  valor: 1.21, base_mv: 410, unidad: "rel", min: 1.15, ok: true, n: 80, ts: ISODate },
+    { tipo: "gas",  valor: 1.51, base_mv: 410, unidad: "rel", min: 1.35, ok: true, n: 80, ts: ISODate },
     { tipo: "rpm",  valor: 182.4, cv: 3.1, inercia_ms: 1450, pulsos: 12, unidad: "rpm", min: 80, max: 400, ok: true, ts: ISODate }
   ],
   motivo: "la moto no llego a la estacion",   // solo en error o detenida

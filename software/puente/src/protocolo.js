@@ -18,7 +18,7 @@ export const CLAVES_CFG = {
   luz_min: { min: 0, max: 5000, defecto: 150 },
   temp_min: { min: -10, max: 125, defecto: 10 },
   temp_max: { min: -10, max: 125, defecto: 65 },
-  gas_min: { min: 1.01, max: 10, defecto: 1.15 },
+  gas_min: { min: 1.01, max: 10, defecto: 1.35 },
   modo_posicion: { min: 0, max: 2, defecto: 0, entero: true },
   t_e1: { min: 0, max: 30000, defecto: 250, entero: true },
   t_e2: { min: 0, max: 30000, defecto: 1200, entero: true },

@@ -54,7 +54,7 @@ struct Config {
   float luzMinMv = 150;             // diferencia mínima |faro - ambiente| (mV)
   float tempMinC = 10;              // ventana de temperatura aceptada
   float tempMaxC = 65;
-  float gasMinRel = 1.15;           // aumento mínimo respecto a la línea base
+  float gasMinRel = 1.35;           // aumento mínimo respecto a la línea base
   int modoPosicion = 0;             // 0 tiempo, 1 IR obstáculo (LOW), 2 PIR (HIGH)
   unsigned long tTramo[3] = {250, 1200, 2550};  // ms de banda hasta E1, E2, E3 (modo 0)
   unsigned long tSalida = 1000;     // ms de banda para sacar el carro
