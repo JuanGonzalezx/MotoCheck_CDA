@@ -27,15 +27,15 @@
 
 | Clave | Tipo | Defecto | Rango | Significado |
 |---|---|---|---|---|
-| `pwm_banda1` / `pwm_banda2` | int | 160 | 0–255 | Velocidad de cada banda |
-| `luz_reposo` / `luz_medida` | int | 0 / 90 | 0–180 | Ángulos del servo de luz (E2) |
-| `gas_reposo` / `gas_medida` | int | 0 / 90 | 0–180 | Ángulos del servo de gases (E3) |
+| `pwm_banda1` / `pwm_banda2` | int | 115 | 0–255 | Velocidad de cada banda |
+| `luz_reposo` / `luz_medida` | int | 90 / 0 | 0–180 | Ángulos del servo de luz (E2) |
+| `gas_reposo` / `gas_medida` | int | 90 / 0 | 0–180 | Ángulos del servo de gases (E3) |
 | `luz_min` | float mV | 150 | 0–5000 | Diferencia mínima \|faro − ambiente\| |
-| `temp_min` / `temp_max` | float °C | 15 / 45 | −10–125 | Ventana de temperatura aceptada (E1) |
-| `gas_max` | float | 1.5 | 1.0–10 | Relación máxima lectura / línea base (E3) |
+| `temp_min` / `temp_max` | float °C | 10 / 65 | −10–125 | Ventana de temperatura aceptada (E1) |
+| `gas_min` | float | 1.15 | 1.01–10 | Relación mínima lectura / línea base (E3) |
 | `modo_posicion` | int | 0 | 0–2 | 0 = por tiempo, 1 = sensor IR (LOW), 2 = PIR (HIGH) |
-| `t_e1` / `t_e2` / `t_e3` | ms | 1500 / 2500 / 3500 | 0–30000 | Tramos de banda: entrada→E1, E1→E2, E2→E3 (modo 0) |
-| `t_salida` | ms | 3000 | 0–30000 | Banda después de E3 |
+| `t_e1` / `t_e2` / `t_e3` | ms | 250 / 1200 / 2550 | 0–30000 | Tramos de banda: entrada→E1, E1→E2, E2→E3 (modo 0) |
+| `t_salida` | ms | 1000 | 0–30000 | Banda después de E3 |
 | `timeout` | ms | 15000 | 3000–60000 | Tiempo máximo para llegar a una estación (modos 1 y 2) |
 
 ## Eventos Arduino → PC
@@ -64,7 +64,7 @@
 |---|---|---|---|
 | `luz` | `mV` | `base`, `min`, `n` | `|valor − base| ≥ min` |
 | `temp` | `C` | `min`, `max` | `min ≤ valor ≤ max`. `valor = −999` significa que no hay sensor |
-| `gas` | `rel` | `base_mv`, `max`, `n` | `valor ≤ max` |
+| `gas` | `rel` | `base_mv`, `min`, `n` | `valor ≥ min` con línea base positiva y al menos una muestra |
 
 ## Ejemplo de una inspección completa
 
@@ -74,14 +74,14 @@
 ← {"evt":"inicio","placa":"ABC12D"}
 ← {"evt":"estado","fase":"AVANZANDO","estacion":1}
 ← {"evt":"estado","fase":"MIDIENDO","estacion":1}        (E1 no tiene servo)
-← {"evt":"prueba","tipo":"temp","valor":27.94,"unidad":"C","min":15.0,"max":45.0,"ok":true}
+← {"evt":"prueba","tipo":"temp","valor":27.94,"unidad":"C","min":10.0,"max":65.0,"ok":true}
 ← {"evt":"estado","fase":"AVANZANDO","estacion":2}
 ← {"evt":"estado","fase":"DESPLEGANDO","estacion":2}
 ← {"evt":"estado","fase":"MIDIENDO","estacion":2}
 ← {"evt":"prueba","tipo":"luz","valor":905,"base":1800,"unidad":"mV","min":150,"ok":true,"n":30}
 ← {"evt":"estado","fase":"RETIRANDO","estacion":2}
    … estación 3 igual que la 2 …
-← {"evt":"prueba","tipo":"gas","valor":1.12,"base_mv":410,"unidad":"rel","max":1.50,"ok":true,"n":80}
+← {"evt":"prueba","tipo":"gas","valor":1.21,"base_mv":410,"unidad":"rel","min":1.15,"ok":true,"n":80}
 ← {"evt":"estado","fase":"SALIENDO","estacion":3}
 ← {"evt":"fin","placa":"ABC12D","aprobada":true,"pruebas":[true,true,true],"duracion_ms":24030}
 ← {"evt":"estado","fase":"FIN","estacion":3}

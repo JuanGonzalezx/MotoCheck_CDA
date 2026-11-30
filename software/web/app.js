@@ -29,14 +29,14 @@ const VISTAS = {
 };
 const ETIQUETAS_CFG = {
   temp_min: "E1 temperatura mínima (°C)", temp_max: "E1 temperatura máxima (°C)",
-  luz_min: "E2 faro: contraste mínimo (mV)", gas_max: "E3 gases: relación máxima (× base)",
+  luz_min: "E2 faro: contraste mínimo (mV)", gas_min: "E3 gases: relación mínima (× base)",
   luz_reposo: "Servo luz: reposo (°)", luz_medida: "Servo luz: medida (°)",
   gas_reposo: "Servo gases: reposo (°)", gas_medida: "Servo gases: medida (°)",
   pwm_banda1: "PWM banda 1 (0–255)", pwm_banda2: "PWM banda 2 (0–255)",
   modo_posicion: "Parada: 0 tiempo · 1 IR · 2 PIR", t_e1: "Tiempo hasta E1 (ms)", t_e2: "Tiempo E1 → E2 (ms)",
   t_e3: "Tiempo E2 → E3 (ms)", t_salida: "Tiempo de salida (ms)", timeout: "Tiempo máximo con sensor (ms)",
 };
-const FALLAS = { temp: "Motor recalentado", faro: "Faro débil", gas: "Gases altos", atasco: "Atasco antes de E3" };
+const FALLAS = { temp: "Motor recalentado", faro: "Faro débil", gas: "Gases insuficientes", atasco: "Atasco antes de E3" };
 
 let estado = null;
 let estaciones = [];
@@ -46,7 +46,10 @@ function describirPrueba(p, cfg = {}) {
   switch (p.tipo) {
     case "luz": return { valor: `${num(Math.abs(p.valor - p.base))} mV`, criterio: `Contraste ≥ ${num(p.min)} mV · ambiente ${num(p.base)} mV` };
     case "temp": return { valor: p.valor <= -999 ? "Sin sensor" : `${num(p.valor, 1)} °C`, criterio: `Entre ${num(p.min)} y ${num(p.max)} °C` };
-    case "gas": return { valor: `×${num(p.valor, 2)}`, criterio: `≤ ×${num(p.max, 2)} de la línea base (${num(p.base_mv)} mV)` };
+    case "gas": {
+      const limite = p.min == null ? `≤ ×${num(p.max, 2)}` : `≥ ×${num(p.min, 2)}`;
+      return { valor: `×${num(p.valor, 2)}`, criterio: `${limite} de la línea base (${num(p.base_mv)} mV)` };
+    }
     default: return { valor: String(p.valor), criterio: "" };
   }
 }

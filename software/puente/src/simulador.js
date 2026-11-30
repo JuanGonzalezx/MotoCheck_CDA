@@ -136,7 +136,7 @@ export class Simulador extends EventEmitter {
   medir(e, base) {
     const c = this.cfg, f = this.fallas;
     if (e === 1) {
-      const valor = r(f.temp ? azar(58, 3) : azar(28, 2), 2);
+      const valor = r(f.temp ? azar(72, 1) : azar(28, 2), 2);
       return { tipo: "temp", valor, unidad: "C", min: c.temp_min, max: c.temp_max, ok: valor >= c.temp_min && valor <= c.temp_max };
     }
     if (e === 2) {
@@ -144,7 +144,7 @@ export class Simulador extends EventEmitter {
       const valor = r(base.luz_mv - (f.faro ? azar(60, 20) : azar(900, 60)));
       return { tipo: "luz", valor, base: base.luz_mv, unidad: "mV", min: c.luz_min, ok: Math.abs(valor - base.luz_mv) >= c.luz_min, n: 30 };
     }
-    const valor = r(f.gas ? azar(2.4, 0.3) : azar(1.1, 0.08), 2);
-    return { tipo: "gas", valor, base_mv: base.gas_mv, unidad: "rel", max: c.gas_max, ok: valor <= c.gas_max, n: 80 };
+    const valor = r(f.gas ? azar(1.02, 0.02) : azar(1.28, 0.02), 2);
+    return { tipo: "gas", valor, base_mv: base.gas_mv, unidad: "rel", min: c.gas_min, ok: base.gas_mv > 0 && valor >= c.gas_min, n: 80 };
   }
 }

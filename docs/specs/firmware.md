@@ -86,6 +86,6 @@ Desde la terminal: `./firmware/compilar.sh --instalar` la primera vez y `./firmw
 - **F2.** `START;<placa>` (o el botón de A5) en `ESPERA`, `FIN` o `ERROR` inicia el ciclo E1 → E3. En cualquier otro estado responde `rechazado`.
 - **F3.** En cada estación las dos bandas se detienen: por tiempo (`modo_posicion = 0`, tramos `t_e1`…`t_e3`) o por sensor (modos 1 y 2). E2 y E3 despliegan su servo (700 ms), miden, encienden el LED verde o rojo y retiran el servo (700 ms). E1 mide sin servo.
 - **F4.** Modos 1 y 2: si el carro no llega en `timeout` ms, todo se apaga, se encienden los LEDs rojos, 5 pitidos y el evento `error`.
-- **F5.** `STOP` detiene todo en menos de 100 ms (salvo durante la toma de líneas base, que dura cerca de 1 s).
+- **F5.** `STOP` detiene todo en menos de 100 ms (salvo durante la toma de líneas base, que dura unos 400 ms con ambos brazos en reposo).
 - **F6.** Al final: `t_salida` ms de banda, evento `fin` con las 3 pruebas; 1 pitido si aprobó y 3 si no.
 - **F7.** `CFG` cambia el parámetro en caliente y responde `cfg`. Al reiniciar, el puente reenvía los umbrales guardados.

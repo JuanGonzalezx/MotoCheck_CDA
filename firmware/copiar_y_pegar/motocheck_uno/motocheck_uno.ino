@@ -48,16 +48,16 @@ const char VERSION[] = "0.4-uno";
 
 // ---------- Parámetros (se cambian por serial con CFG;clave=valor) ----------
 struct Config {
-  int pwmBanda[2] = {160, 160};     // 0-255, uno por banda para igualar velocidades
-  int luzReposo = 0, luzMedida = 90;  // ángulos del servo de luz
-  int gasReposo = 0, gasMedida = 90;  // ángulos del servo de gases
+  int pwmBanda[2] = {115, 115};     // 0-255, uno por banda para igualar velocidades
+  int luzReposo = 90, luzMedida = 0;  // ángulos del servo de luz
+  int gasReposo = 90, gasMedida = 0;  // ángulos del servo de gases
   float luzMinMv = 150;             // diferencia mínima |faro - ambiente| (mV)
-  float tempMinC = 15;              // ventana de temperatura aceptada
-  float tempMaxC = 45;
-  float gasMaxRel = 1.5;            // lectura / línea base
+  float tempMinC = 10;              // ventana de temperatura aceptada
+  float tempMaxC = 65;
+  float gasMinRel = 1.15;           // aumento mínimo respecto a la línea base
   int modoPosicion = 0;             // 0 tiempo, 1 IR obstáculo (LOW), 2 PIR (HIGH)
-  unsigned long tTramo[3] = {1500, 2500, 3500};  // ms de banda hasta E1, E2, E3 (modo 0)
-  unsigned long tSalida = 3000;     // ms de banda para sacar el carro
+  unsigned long tTramo[3] = {250, 1200, 2550};  // ms de banda hasta E1, E2, E3 (modo 0)
+  unsigned long tSalida = 1000;     // ms de banda para sacar el carro
   unsigned long timeoutMs = 15000;  // modos 1 y 2: tiempo máximo para llegar
   unsigned long calentamientoMs = 30000;  // precalentamiento del MQ-2
 };
@@ -197,16 +197,13 @@ void cambiarEstado(Estado nuevo) {
 unsigned long enEstado() { return millis() - tEstado; }
 
 void tomarLineasBase() {
-  // Servo de luz desplegado sin carro en E2: luz ambiente
-  moverServo(1, true);
-  delay(T_SERVO_MS);
+  // Referencia de luz ambiente con el brazo en reposo para despejar la entrada.
   float s = 0;
   for (uint8_t i = 0; i < 20; i++) { s += leerMv(PIN_LDR); delay(10); }
   baseLuzMv = s / 20;
-  moverServo(1, false);
   s = 0;
   for (uint8_t i = 0; i < 20; i++) { s += leerMv(PIN_MQ2); delay(10); }
-  baseGasMv = max(s / 20, 1.0f);
+  baseGasMv = s / 20;
   jAbrir(F("base"));
   jDecimal(F("luz_mv"), baseLuzMv, 0);
   jDecimal(F("gas_mv"), baseGasMv, 0);
@@ -279,13 +276,13 @@ void evaluar() {
     jBool(F("ok"), ok);
     jEntero(F("n"), muestras);
   } else {
-    float valor = muestras ? (suma / muestras) / baseGasMv : 0;
-    ok = valor <= cfg.gasMaxRel;
+    float valor = muestras && baseGasMv > 0 ? (suma / muestras) / baseGasMv : 0;
+    ok = valor >= cfg.gasMinRel;
     Serial.print(F(",\"tipo\":\"gas\""));
     jDecimal(F("valor"), valor, 2);
     jDecimal(F("base_mv"), baseGasMv, 0);
     Serial.print(F(",\"unidad\":\"rel\""));
-    jDecimal(F("max"), cfg.gasMaxRel, 2);
+    jDecimal(F("min"), cfg.gasMinRel, 2);
     jBool(F("ok"), ok);
     jEntero(F("n"), muestras);
   }
@@ -320,7 +317,7 @@ void enviarConfig() {
   jDecimal(F("luz_min"), cfg.luzMinMv, 0);
   jDecimal(F("temp_min"), cfg.tempMinC, 1);
   jDecimal(F("temp_max"), cfg.tempMaxC, 1);
-  jDecimal(F("gas_max"), cfg.gasMaxRel, 2);
+  jDecimal(F("gas_min"), cfg.gasMinRel, 2);
   jEntero(F("modo_posicion"), cfg.modoPosicion);
   jEntero(F("t_e1"), cfg.tTramo[0]);
   jEntero(F("t_e2"), cfg.tTramo[1]);
@@ -362,7 +359,7 @@ void aplicarConfig(char *par) {
   else if (!strcmp_P(k, PSTR("luz_min"))) cfg.luzMinMv = v;
   else if (!strcmp_P(k, PSTR("temp_min"))) cfg.tempMinC = v;
   else if (!strcmp_P(k, PSTR("temp_max"))) cfg.tempMaxC = v;
-  else if (!strcmp_P(k, PSTR("gas_max"))) cfg.gasMaxRel = v;
+  else if (!strcmp_P(k, PSTR("gas_min")) && v >= 1.01f && v <= 10.0f) cfg.gasMinRel = v;
   else if (!strcmp_P(k, PSTR("modo_posicion"))) cfg.modoPosicion = constrain((int)v, 0, 2);
   else if (!strcmp_P(k, PSTR("t_e1"))) cfg.tTramo[0] = v;
   else if (!strcmp_P(k, PSTR("t_e2"))) cfg.tTramo[1] = v;

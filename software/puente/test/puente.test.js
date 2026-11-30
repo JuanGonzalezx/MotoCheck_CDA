@@ -36,6 +36,8 @@ test("normalizarPlaca y validarCfg", () => {
   assert.deepEqual(validarCfg("pwm_banda1", "120.6"), { valor: 121 });
   assert.ok(validarCfg("pwm_banda1", 300).error);
   assert.ok(validarCfg("modo_posicion", 3).error);
+  assert.deepEqual(validarCfg("gas_min", 1.15), { valor: 1.15 });
+  assert.ok(validarCfg("gas_min", 1).error);
   assert.ok(validarCfg("inventada", 1).error);
 });
 
@@ -56,12 +58,14 @@ test("fallas activadas producen rechazo en la prueba correspondiente", async () 
   const { sim, proxima, listo } = montar();
   await listo;
   sim.fallas.faro = true;
+  sim.fallas.gas = true;
   const p = proxima();
   sim.escribir("START;XYZ99");
   const doc = await p;
   assert.equal(doc.resultado, "rechazada");
   assert.equal(doc.pruebas.find((x) => x.tipo === "luz").ok, false);
   assert.equal(doc.pruebas.find((x) => x.tipo === "temp").ok, true);
+  assert.equal(doc.pruebas.find((x) => x.tipo === "gas").ok, false);
   sim.cerrar();
 });
 
