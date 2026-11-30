@@ -22,7 +22,7 @@ const FASES = {
 };
 const EN_PROCESO = ["AVANZANDO", "DESPLEGANDO", "MIDIENDO", "RETIRANDO", "SALIENDO"];
 const VISTAS = {
-  vivo: { grupo: "Operación", titulo: "Inspección en vivo", descripcion: "Registra la placa, inicia la línea y sigue cada estación en tiempo real." },
+  vivo: { grupo: "Operación", titulo: "Inspección en vivo", descripcion: "Controla la línea y sigue el vehículo y sus mediciones en tiempo real." },
   historial: { grupo: "Operación", titulo: "Historial", descripcion: "Consulta las inspecciones guardadas, abre su reporte y descarga los datos para el artículo." },
   estadisticas: { grupo: "Análisis", titulo: "Estadísticas", descripcion: "Tasa de aprobación, tiempo de ciclo y repetibilidad de cada prueba (media, desviación y CV)." },
   config: { grupo: "Configuración", titulo: "Umbrales y sensores", descripcion: "Ajusta los criterios de cada prueba, los ángulos de los servos y la velocidad de los motores." },
@@ -39,10 +39,17 @@ const ETIQUETAS_CFG = {
 const FALLAS = { temp: "Motor recalentado", faro: "Faro débil", gas: "Gases insuficientes", atasco: "Atasco antes de E3" };
 
 let estado = null;
-let estaciones = [];
+let maqueta;
+let puenteConectado = false;
+let arranqueEnviando = false;
+let detencionPendiente = null;
+let reloj = null;
+let cicloGuardado = null;
+let errorArranque = null;
+const enLinea = () => puenteConectado && Boolean(estado?.conexion?.conectado);
 
 // ---------- utilidades ----------
-function describirPrueba(p, cfg = {}) {
+function describirPrueba(p) {
   switch (p.tipo) {
     case "luz": return { valor: `${num(Math.abs(p.valor - p.base))} mV`, criterio: `Contraste ≥ ${num(p.min)} mV · ambiente ${num(p.base)} mV` };
     case "temp": return { valor: p.valor <= -999 ? "Sin sensor" : `${num(p.valor, 1)} °C`, criterio: `Entre ${num(p.min)} y ${num(p.max)} °C` };
@@ -77,7 +84,12 @@ const esqueleto = (columnas, filas = 5) =>
 
 // ---------- navegación ----------
 function irA(vista) {
-  document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("activa", b.dataset.vista === vista));
+  document.querySelectorAll(".nav-item").forEach((b) => {
+    const activa = b.dataset.vista === vista;
+    b.classList.toggle("activa", activa);
+    if (activa) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
   document.querySelectorAll(".vista").forEach((v) => v.classList.toggle("activa", v.id === `vista-${vista}`));
   const v = VISTAS[vista];
   $("#miga").innerHTML = `${esc(v.grupo)} / <b>${esc(v.titulo)}</b>`;
@@ -100,51 +112,67 @@ function irA(vista) {
 document.querySelectorAll(".nav-item").forEach((b) => b.addEventListener("click", () => irA(b.dataset.vista)));
 
 // ---------- en vivo ----------
-function reiniciarEstaciones() {
-  estaciones = ESTACIONES.map(() => ({ clase: "", chip: "Pendiente", valor: "—", criterio: "Esperando la moto" }));
-}
-
-function pintarEstaciones() {
+function pintarEstaciones(ciclo) {
+  const estaciones = ESTACIONES.map((e, i) => {
+    const prueba = ciclo?.pruebas?.find((p) => p.tipo === e.tipo);
+    if (prueba) {
+      const datos = describirPrueba(prueba);
+      if (e.tipo === "luz") {
+        datos.valor = `${num(prueba.valor)} mV`;
+        datos.criterio = `Contraste ${num(Math.abs(prueba.valor - prueba.base))} mV · mínimo ${num(prueba.min)} mV`;
+      }
+      return { clase: prueba.ok ? "ok" : "falla", chip: prueba.ok ? "Pasa" : "No pasa", ...datos };
+    }
+    const activa = !ciclo?.resultado && ciclo?.estacion === i + 1 && EN_PROCESO.includes(ciclo.fase) && ciclo.fase !== "SALIENDO";
+    return activa
+      ? { clase: enLinea() ? "proceso" : "", chip: enLinea() ? FASES[ciclo.fase] : "Sin conexión", valor: "—", criterio: enLinea() ? "Prueba en curso" : "Seguimiento en pausa" }
+      : { clase: "", chip: ciclo?.resultado ? "Sin prueba" : "Pendiente", valor: "—", criterio: ciclo?.resultado ? "Prueba sin registro" : "Esperando el vehículo" };
+  });
   $("#progreso").innerHTML = estaciones.map((s) => `<div class="paso ${s.clase}"></div>`).join("");
   $("#estaciones").innerHTML = ESTACIONES.map((e, i) => {
     const s = estaciones[i];
     return `<article class="estacion ${s.clase}">
       <div class="estacion-cabeza">
-        <span class="icono">${ICONOS[e.tipo]}</span>
-        <div><span class="num">Estación ${i + 1} · ${esc(e.sensor)}</span><div class="nombre">${esc(e.nombre)}</div></div>
+        <span class="icono" aria-hidden="true">${ICONOS[e.tipo]}</span>
+        <div><span class="num">E${i + 1} · ${esc(e.sensor)}</span><h3 class="nombre">${esc(e.nombre)}</h3></div>
+        <span class="chip">${esc(s.chip)}</span>
       </div>
-      <span class="chip">${esc(s.chip)}</span>
       <span class="valor">${esc(s.valor)}</span>
       <span class="criterio">${esc(s.criterio)}</span>
     </article>`;
   }).join("");
 }
 
-function aplicarPrueba(p) {
-  const i = ESTACIONES.findIndex((e) => e.tipo === p.tipo);
-  if (i < 0) return;
-  estaciones[i] = { clase: p.ok ? "ok" : "falla", chip: p.ok ? "Pasa" : "No pasa", ...describirPrueba(p, estado?.config ?? {}) };
+function actualizarMandos() {
+  const fase = estado?.linea?.fase;
+  const arranquePendiente = estado?.control?.arranque_pendiente;
+  const libre = estado?.control?.puede_iniciar ?? ["ESPERA", "FIN", "ERROR"].includes(fase);
+  $("#btn-iniciar").disabled = !enLinea() || !libre || arranqueEnviando || Boolean(detencionPendiente);
+  $("#btn-detener").disabled = !enLinea() || (!EN_PROCESO.includes(fase) && !arranquePendiente && !estado?.actual)
+    || Boolean(detencionPendiente);
 }
 
-function aplicarFase(fase, estacion) {
-  const texto = FASES[fase] ?? fase ?? "—";
+function pintarFase() {
+  const { fase, estacion } = estado?.linea ?? {};
+  const texto = !puenteConectado ? "Sin conexión al puente"
+    : !enLinea() ? "Controlador desconectado"
+    : estado.control?.arranque_pendiente ? "Iniciando inspección"
+    : FASES[fase] ?? "Sincronizando controlador";
   $("#fase").textContent = texto;
-  $("#fase-detalle").textContent = estacion && EN_PROCESO.includes(fase) ? `· estación ${estacion}` : "";
+  $("#fase-detalle").textContent = enLinea() && estacion && EN_PROCESO.includes(fase) && fase !== "SALIENDO" ? `· E${estacion}` : "";
   const chip = $("#chip-fase");
-  chip.textContent = texto;
-  chip.className = `chip-fase ${EN_PROCESO.includes(fase) ? "proceso" : fase === "ERROR" ? "falla" : fase === "ESPERA" || fase === "FIN" ? "ok" : ""}`;
-  if (["AVANZANDO", "DESPLEGANDO", "MIDIENDO", "RETIRANDO"].includes(fase) && estacion) {
-    const s = estaciones[estacion - 1];
-    if (!["ok", "falla"].includes(s.clase)) estaciones[estacion - 1] = { ...s, clase: "proceso", chip: FASES[fase], criterio: "Prueba en curso" };
-  }
-  const libre = ["ESPERA", "FIN", "ERROR"].includes(fase);
-  $("#btn-iniciar").disabled = !libre || !estado?.conexion?.conectado;
+  chip.textContent = enLinea() ? texto : "Sin conexión";
+  chip.className = `chip-fase ${!enLinea() || fase === "ERROR" ? "falla" : EN_PROCESO.includes(fase) ? "proceso" : ["ESPERA", "FIN"].includes(fase) ? "ok" : ""}`;
+  actualizarMandos();
 }
 
 function pintarIndicadores() {
   const c = estado?.conexion, a = estado?.almacen;
-  $("#ind-ctrl").textContent = c?.modo === "simulado" ? "Arduino simulado" : c?.conectado ? `Arduino · ${c.descripcion}` : "Arduino desconectado";
-  $("#punto-ctrl").className = `punto ${c?.conectado ? (c.modo === "simulado" ? "aviso" : "ok") : "falla"}`;
+  $("#ind-ctrl").textContent = !puenteConectado ? "Puente desconectado"
+    : !enLinea() ? "Arduino desconectado" : c.modo === "simulado" ? "Simulador activo" : `Arduino · ${c.descripcion}`;
+  $("#punto-ctrl").className = `punto ${enLinea() ? (c.modo === "simulado" ? "aviso" : "ok") : "falla"}`;
+  $("#maqueta-origen").textContent = !enLinea() ? "Visualización en pausa · sin conexión"
+    : c.modo === "simulado" ? "Datos del simulador" : "Datos del Arduino · recorrido estimado";
   if (a?.tipo === "mongodb") {
     $("#ind-nube").textContent = a.conectado ? `MongoDB Atlas${a.pendientes ? ` · ${a.pendientes} pendientes` : ""}` : "Atlas sin conexión (guardando local)";
     $("#punto-nube").className = `punto ${a.conectado ? "ok" : "falla"}`;
@@ -158,22 +186,39 @@ function pintarFallas() {
   const panel = $("#panel-fallas");
   panel.hidden = !estado?.fallas;
   if (!estado?.fallas) return;
-  $("#fallas").innerHTML = Object.entries(FALLAS).map(([k, t]) =>
-    `<label class="interruptor">${esc(t)}<input type="checkbox" data-falla="${k}" ${estado.fallas[k] ? "checked" : ""}></label>`).join("");
+  if (!$("#fallas").children.length) {
+    $("#fallas").innerHTML = Object.entries(FALLAS).map(([k, t]) =>
+      `<label class="interruptor">${esc(t)}<input type="checkbox" data-falla="${k}"></label>`).join("");
+  }
+  document.querySelectorAll("[data-falla]").forEach((input) => {
+    input.checked = Boolean(estado.fallas[input.dataset.falla]);
+    input.disabled = !enLinea();
+  });
 }
 $("#fallas").addEventListener("change", (ev) => {
   const k = ev.target.dataset.falla;
-  if (k) api("/api/simulador/fallas", { method: "POST", body: { [k]: ev.target.checked } });
+  if (k) api("/api/simulador/fallas", { method: "POST", body: { [k]: ev.target.checked } }).catch((e) => {
+    pintarFallas();
+    aviso(e.message, true);
+  });
 });
 
 function mostrarResultado(doc) {
-  const r = $("#resultado");
   const textos = { aprobada: "Aprobada", rechazada: "Rechazada", error: "Error en la línea", detenida: "Detenida" };
+  const r = $("#resultado");
+  if (!Object.hasOwn(textos, doc?.resultado)) {
+    r.className = "resultado oculto";
+    return;
+  }
   r.className = `resultado ${doc.resultado}`;
-  r.innerHTML = `<span>${esc(doc.placa)} · ${textos[doc.resultado]}${doc.motivo ? ` — ${esc(doc.motivo)}` : ""} · ${num(doc.duracion_ms / 1000, 1)} s</span>
-    <button class="boton">Ver reporte</button>`;
-  r.querySelector("button").addEventListener("click", () => abrirCertificado(doc.id));
+  const resumen = `${doc.placa} · ${textos[doc.resultado]}${doc.motivo ? ` — ${doc.motivo}` : ""}`;
+  if ($("#resultado-texto").textContent !== resumen) $("#resultado-texto").textContent = resumen;
+  $("#btn-reporte-ciclo").hidden = !(doc.guardado || (doc.id && doc.id === cicloGuardado?.id));
 }
+$("#btn-reporte-ciclo").addEventListener("click", () => {
+  const ciclo = estado?.ciclo ?? cicloGuardado;
+  if (ciclo?.id) abrirCertificado(ciclo.id).catch((e) => aviso(e.message, true));
+});
 
 function registrarEvento(ev) {
   const li = document.createElement("li");
@@ -186,13 +231,43 @@ function registrarEvento(ev) {
 
 $("#form-inicio").addEventListener("submit", async (ev) => {
   ev.preventDefault();
+  if ($("#btn-iniciar").disabled) return;
+  arranqueEnviando = true;
+  actualizarMandos();
+  aviso("Esperando confirmación del controlador…");
   try {
     await api("/api/inspecciones", { method: "POST", body: { placa: $("#placa").value } });
-    aviso(`Inspección de ${$("#placa").value.toUpperCase()} enviada a la línea.`);
-  } catch (e) { aviso(e.message, true); }
+  } catch (e) {
+    aviso(e.message, true);
+  } finally {
+    arranqueEnviando = false;
+    actualizarMandos();
+  }
 });
+
+function terminarDetencion() {
+  clearTimeout(detencionPendiente?.espera);
+  detencionPendiente = null;
+  actualizarMandos();
+}
+
 $("#btn-detener").addEventListener("click", async () => {
-  try { await api("/api/stop", { method: "POST" }); aviso("Línea detenida."); } catch (e) { aviso(e.message, true); }
+  if ($("#btn-detener").disabled) return;
+  const solicitud = { espera: setTimeout(() => {
+    terminarDetencion();
+    aviso("El controlador aún no confirma la parada.", true);
+  }, 4000) };
+  detencionPendiente = solicitud;
+  actualizarMandos();
+  aviso("Esperando confirmación de parada…");
+  try {
+    await api("/api/stop", { method: "POST" });
+  } catch (e) {
+    if (detencionPendiente === solicitud) {
+      terminarDetencion();
+      aviso(e.message, true);
+    }
+  }
 });
 
 // ---------- historial ----------
@@ -215,7 +290,7 @@ function pintarHistorial() {
   const celda = (d, tipo) => {
     const p = d.pruebas.find((x) => x.tipo === tipo);
     if (!p) return "<td>—</td>";
-    return `<td class="${p.ok ? "marca-ok" : "marca-falla"}">${esc(describirPrueba(p, d.config ?? {}).valor)}</td>`;
+    return `<td class="${p.ok ? "marca-ok" : "marca-falla"}">${esc(describirPrueba(p).valor)}</td>`;
   };
   const filas = filtrarHistorial();
   $("#tabla-historial").innerHTML = filas.map((d) => `<tr data-id="${esc(d.id)}">
@@ -268,7 +343,7 @@ async function abrirCertificado(id) {
     ${ESTACIONES.map((e) => {
       const p = d.pruebas.find((x) => x.tipo === e.tipo);
       if (!p) return `<tr><td>${esc(e.nombre)}</td><td>—</td><td>—</td><td>No evaluada</td></tr>`;
-      const t = describirPrueba(p, d.config ?? {});
+      const t = describirPrueba(p);
       return `<tr><td>${esc(e.nombre)}</td><td>${esc(t.valor)}</td><td style="white-space:normal">${esc(t.criterio)}</td><td class="${p.ok ? "marca-ok" : "marca-falla"}">${p.ok ? "Pasa" : "No pasa"}</td></tr>`;
     }).join("")}</tbody></table></div>
     <p class="cert-aviso">Prototipo académico. Resultado indicativo con umbrales experimentales; no reemplaza la Revisión Técnico-Mecánica y de Emisiones Contaminantes, que solo realizan los CDA acreditados por ONAC.</p>`;
@@ -322,47 +397,86 @@ $("#form-config").addEventListener("click", async (ev) => {
 $("#btn-leer").addEventListener("click", () => api("/api/leer", { method: "POST" }).catch((e) => { $("#lecturas").textContent = e.message; }));
 
 // ---------- tiempo real ----------
-// Si la página se abrió como archivo (sin el puente), no hay Socket.IO ni API.
-if (typeof io === "undefined") {
-  $("#ind-ctrl").textContent = "Sin puente: ejecute npm run simular";
-  $("#punto-ctrl").className = "punto falla";
-  aviso("El panel debe abrirse desde el puente: cd software/puente && npm run simular → http://localhost:3000", true);
+function mostrarTiempo() {
+  const ciclo = estado?.ciclo ?? estado?.actual;
+  if (!ciclo?.inicio || !reloj) {
+    $("#duracion-ciclo").textContent = "0,0 s";
+    return;
+  }
+  if (!ciclo.resultado && !enLinea()) return;
+  const escala = estado.conexion?.velocidad ?? 1;
+  const transcurrido = ciclo.fin
+    ? Date.parse(ciclo.fin) - Date.parse(ciclo.inicio)
+    : reloj.servidor + performance.now() - reloj.recepcion - Date.parse(ciclo.inicio);
+  const lapso = ciclo.duracion_ms ?? Math.max(0, transcurrido) * escala;
+  $("#duracion-ciclo").textContent = `${num(lapso / 1000, 1)} s`;
 }
-const socket = typeof io === "undefined" ? { on() {} } : io();
-socket.on("estado", (s) => {
-  const primera = !estado;
-  estado = s;
+
+function pintarVivo() {
+  const ciclo = estado?.ciclo ?? estado?.actual;
+  pintarFase();
   pintarIndicadores();
   pintarFallas();
-  if (primera && s.actual) {
-    reiniciarEstaciones();
-    s.actual.pruebas.forEach(aplicarPrueba);
-    $("#placa").value = s.actual.placa;
+  pintarEstaciones(ciclo);
+  $("#placa-en-ciclo").textContent = ciclo?.placa ?? "—";
+  mostrarTiempo();
+  mostrarResultado(ciclo ?? cicloGuardado);
+  if (estado?.lecturas) $("#lecturas").textContent = JSON.stringify(estado.lecturas, null, 2);
+  if (estado) maqueta?.actualizar({ ...estado, enLinea: enLinea() });
+}
+
+import("./maqueta.js")
+  .then(({ montarMaqueta }) => {
+    maqueta = montarMaqueta($("#maqueta-3d"));
+    if (estado) maqueta.actualizar({ ...estado, enLinea: enLinea() });
+  })
+  .catch(() => {
+    const mensaje = document.createElement("p");
+    mensaje.className = "maqueta-espera";
+    mensaje.textContent = "La vista 3D no está disponible. Puedes seguir el ciclo en las lecturas de cada estación.";
+    $("#maqueta-3d").replaceChildren(mensaje);
+  });
+
+// El panel se sirve desde el puente junto con la conexión en tiempo real.
+const socket = typeof io === "undefined" ? { on() {} } : io();
+socket.on("estado", (s) => {
+  puenteConectado = true;
+  estado = s;
+  reloj = { servidor: s.hora_servidor ?? Date.now(), recepcion: performance.now() };
+  if (!enLinea() && detencionPendiente) {
+    terminarDetencion();
+    aviso("Se perdió la conexión antes de confirmar la parada.", true);
   }
-  aplicarFase(s.linea?.fase, s.linea?.estacion);
-  if (s.lecturas) $("#lecturas").textContent = JSON.stringify(s.lecturas, null, 2);
-  pintarEstaciones();
+  if (s.control?.error_arranque !== errorArranque) {
+    errorArranque = s.control?.error_arranque;
+    if (errorArranque) aviso(errorArranque, true);
+  }
+  pintarVivo();
 });
 socket.on("evento", (ev) => {
   registrarEvento(ev);
-  if (ev.evt === "inicio") {
-    reiniciarEstaciones();
-    $("#resultado").className = "resultado oculto";
+  if (ev.evt === "inicio") aviso(`Inspección de ${ev.placa} iniciada.`);
+  if (ev.evt === "detenido") {
+    terminarDetencion();
+    aviso("El controlador confirmó la parada.");
   }
-  if (ev.evt === "prueba") aplicarPrueba(ev);
-  if (ev.evt === "estado") aplicarFase(ev.fase, ev.estacion);
   if (ev.evt === "rechazado") aviso(`El Arduino rechazó el comando: ${ev.motivo}`, true);
-  pintarEstaciones();
 });
 socket.on("inspeccion", (doc) => {
-  mostrarResultado(doc);
+  cicloGuardado = doc;
+  mostrarResultado(estado?.ciclo ?? estado?.actual ?? doc);
   if ($("#vista-historial").classList.contains("activa")) cargarHistorial();
 });
 socket.on("disconnect", () => {
-  $("#ind-ctrl").textContent = "Puente desconectado";
-  $("#punto-ctrl").className = "punto falla";
+  puenteConectado = false;
+  maqueta?.conectar(false);
+  if (detencionPendiente) {
+    terminarDetencion();
+    aviso("Se perdió la conexión antes de confirmar la parada.", true);
+  }
+  pintarVivo();
 });
 
-reiniciarEstaciones();
 pintarEstaciones();
 irA("vivo");
+setInterval(mostrarTiempo, 125);

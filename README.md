@@ -1,15 +1,14 @@
 # MotoCheck Lab — CDA automatizado a escala
 
-Línea automatizada de **preinspección de motocicletas a escala**. Una banda transportadora lleva una moto de juguete por cuatro estaciones:
+Línea automatizada de **preinspección de motocicletas a escala**. Dos bandas transportadoras llevan un vehículo de juguete por tres estaciones:
 
 | Estación | Sensor (entrada) | Actuador | Resultado |
 |---|---|---|---|
-| 1. Faro | Fotocelda (LDR) | Servo 1 acerca la fotocelda | Contraste de luz (mV) |
-| 2. Temperatura | DS18B20 | Servo 2 apoya la sonda | °C dentro de la ventana |
-| 3. Gases | MQ-2 | Servo 3 acerca el sensor | Lectura / línea base |
-| 4. Rueda | Sensor Hall + imán | Servo 4 + motor del rodillo | RPM, estabilidad e inercia |
+| E1. Temperatura | DS18B20 fijo | — | °C dentro de la ventana |
+| E2. Faro | Fotocelda (LDR) | Servo de luz | Contraste de luz (mV) |
+| E3. Gases | MQ-2 | Servo de gases | Lectura / línea base |
 
-Cada estación tiene un sensor IR que detiene la banda. En cada una se enciende un LED verde o rojo, y al final suena el buzzer. Los datos pasan por **USB serial → PC → MongoDB Atlas → panel web**.
+Las bandas se detienen en cada estación con los tiempos calibrados. Se enciende el LED verde o rojo de cada prueba y al final suena el buzzer. El puente recibe las lecturas por USB y las muestra en el panel web con una maqueta 3D sincronizada. El almacenamiento puede ser local o en MongoDB Atlas.
 
 Curso **Automatización y Control de Procesos** — Universidad de Caldas, 2026-2. Profesora: Diana Rocío Varón Serna.
 Autores: Juan Diego Rendón Tabares · Juan David Ocampo González.
@@ -32,7 +31,7 @@ MotoCheck_CDA/
 ├── firmware/            Placa UNO+WiFi: motocheck_uno (línea), motocheck_diagnostico, prueba_servos_uno, compilar.sh
 ├── software/
 │   ├── puente/          Node.js: puerto serial → MongoDB Atlas → Socket.IO (con simulador)
-│   └── web/             Panel web: en vivo, historial, estadísticas, configuración, certificado
+│   └── web/             Panel web: control y maqueta 3D en vivo, historial, estadísticas y configuración
 ├── hardware/            Pines, lista de materiales, construcción de la banda
 ├── analisis/           Plantillas de mediciones, analizar.mjs (P1–P9) y resultados
 ├── docs/specs/          Contratos: firmware, protocolo serial, puente/API, datos
@@ -52,7 +51,7 @@ MotoCheck_CDA/
 
 ## Cómo correr cada parte
 
-**Firmware (Arduino IDE).** Placa **UNO+WiFi R3** (lado ATmega328P), con los **DIP 3 y 4 en ON**. Elegir la placa **Arduino Uno** e instalar las librerías **OneWire 2.3.8** y **DallasTemperature 4.0.6** (Servo ya viene con el IDE). Todo el detalle y los errores comunes están en [`docs/specs/firmware.md`](docs/specs/firmware.md). Para verificar desde la terminal: `./firmware/compilar.sh`. GitHub Actions también compila el firmware en cada push.
+**Firmware.** Placa **UNO+WiFi R3** (lado ATmega328P), con los **DIP 3 y 4 en ON**. Compila desde la terminal con `arduino-cli compile --fqbn arduino:avr:uno firmware/motocheck_uno`. Las versiones de las librerías y el procedimiento de carga están en [`AGENTS.md`](AGENTS.md) y [`docs/specs/firmware.md`](docs/specs/firmware.md).
 
 **Panel web y puente.**
 

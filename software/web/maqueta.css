@@ -1,0 +1,152 @@
+.maqueta {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.maqueta-pantalla {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 230px;
+  height: clamp(230px, 49cqw, 380px);
+  border: 1px solid #344656;
+  border-radius: 12px;
+  background: #273544;
+}
+
+.maqueta-pantalla canvas {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+}
+
+.maqueta-webgl canvas { display: block; }
+.maqueta-webgl .maqueta-alternativa { display: none; }
+
+.maqueta-rotulos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.maqueta-rotulos > span {
+  position: absolute;
+  top: 37%;
+  transform: translate(-50%, -82%);
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .27rem .48rem;
+  border: 1px solid #566a7d;
+  border-radius: 5px;
+  background: #182533;
+  color: #e5edf3;
+  box-shadow: 0 3px 12px #0b14274f;
+  font-size: .71rem;
+  line-height: 1.18;
+  white-space: nowrap;
+}
+
+.maqueta-rotulos > span:nth-child(1) { left: 18%; }
+.maqueta-rotulos > span:nth-child(2) { left: 40%; }
+.maqueta-rotulos > span:nth-child(3) { left: 76%; }
+.maqueta-rotulos b { color: #afc0cf; }
+.maqueta-rotulos [data-senal="activa"] { border-color: #dfb272; color: #ffe3be; }
+.maqueta-rotulos [data-senal="ok"] { border-color: #67b597; color: #a6f0d0; }
+.maqueta-rotulos [data-senal="falla"] { border-color: #df8491; color: #ffc0c8; }
+.maqueta-rotulos [data-senal]:not([data-senal="espera"]) b { color: inherit; }
+
+.maqueta-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem .8rem;
+  margin-top: .6rem;
+}
+
+.maqueta-estado {
+  margin: 0;
+  color: var(--sutil, #566374);
+  font-size: .78rem;
+}
+
+.maqueta-vistas {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--borde-fuerte, #cbd4db);
+  border-radius: 8px;
+}
+
+.maqueta-vistas[hidden] { display: none; }
+
+.maqueta-vistas button {
+  min-height: 36px;
+  padding: .3rem .64rem;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: .75rem;
+  font-weight: 600;
+}
+
+.maqueta-vistas button + button { border-left: 1px solid var(--borde-fuerte, #cbd4db); }
+.maqueta-vistas button:hover { background: var(--fondo, #edf0f5); }
+.maqueta-vistas button[aria-pressed="true"] { background: #293849; color: #fff; }
+.maqueta-vistas button:focus-visible { outline: 2px solid var(--marca, #e8742c); outline-offset: -3px; }
+
+.maqueta-alternativa {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background-image:
+    linear-gradient(#afc0d119 1px, transparent 1px),
+    linear-gradient(90deg, #afc0d119 1px, transparent 1px);
+  background-size: 1.2rem 1.2rem;
+}
+
+.maqueta-pista {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  width: 86%;
+  height: 30px;
+  border-block: 2px solid #b49472;
+  box-shadow: 0 9px 14px #101b2470;
+}
+
+.maqueta-pista i {
+  flex: 1;
+  background: repeating-linear-gradient(90deg, #1e5673 0 8px, #285f79 8px 9px);
+}
+
+.maqueta-pista i:first-child { flex: 1.3; }
+.maqueta-pista i:nth-child(2) { background: repeating-linear-gradient(90deg, #603240 0 8px, #724250 8px 9px); }
+
+.maqueta-pista b {
+  position: absolute;
+  left: var(--posicion-carro, 0%);
+  top: 50%;
+  width: clamp(20px, 7%, 42px);
+  height: 18px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #852c10;
+  border-radius: 6px 10px 10px 6px;
+  background: #ff8839;
+}
+
+.maqueta-pista b::after {
+  content: "";
+  position: absolute;
+  inset: 2px 32%;
+  border-radius: 3px;
+  background: #273948;
+}
+
+@container (max-width: 390px) {
+  .maqueta-rotulos > span { font-size: .65rem; padding: .22rem .33rem; }
+  .maqueta-rotulos > span span { display: none; }
+}

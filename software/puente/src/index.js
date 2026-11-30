@@ -5,7 +5,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
-import { parsearLinea, cmd, CLAVES_CFG } from "./protocolo.js";
+import { cmd, validarCfg } from "./protocolo.js";
 import { Agregador } from "./agregador.js";
 import { ConexionSerial, listarPuertos } from "./conexion.js";
 import { Simulador } from "./simulador.js";
@@ -40,49 +40,38 @@ log(`Almacenamiento: ${ea.tipo}${ea.tipo === "mongodb" ? (ea.conectado ? " (cone
 
 const agregador = new Agregador({ origen: simulador ? "simulador" : "controlador" });
 const dirWeb = path.resolve(RAIZ, "..", "web");
-const { server, io, estado } = crearServidor({ conexion, agregador, almacen, dirWeb, simulador });
+const { server } = crearServidor({ conexion, agregador, almacen, dirWeb, simulador, registrar: log });
 
-conexion.on("abierto", () => { log(`Conectado a ${conexion.descripcion}`); io.emit("estado", estado()); });
-conexion.on("cerrado", () => { log("Conexión con el Arduino cerrada; reintentando…"); io.emit("estado", estado()); });
+conexion.on("abierto", () => log(`Conectado a ${conexion.descripcion}`));
+conexion.on("cerrado", () => log("Conexión con el Arduino cerrada; reintentando…"));
 conexion.on("aviso", (m) => log(m));
 
-conexion.on("linea", (linea) => {
-  const ts = new Date();
-  const { msg, texto } = parsearLinea(linea);
-  if (!msg) {
-    if (texto) io.emit("log", { ts, texto });
-    return;
-  }
-  agregador.procesar(msg, ts);
-  io.emit("evento", { ...msg, ts });
-  if (["estado", "inicio", "prueba", "config", "hola", "lecturas", "detenido", "error", "fin"].includes(msg.evt)) {
-    io.emit("estado", estado());
-  }
-  if (msg.evt === "error" || msg.evt === "rechazado") log(`Arduino: ${msg.evt} — ${msg.motivo}`);
-});
-
 // Al reiniciar el Arduino se pierden los umbrales: se reenvían los guardados.
+let generacion = 0;
+conexion.on("cerrado", () => { generacion++; });
 agregador.on("hola", async (msg) => {
+  const actual = ++generacion;
   log(`Arduino listo (firmware ${msg.version})`);
-  const guardada = await almacen.leerConfig();
-  let retraso = 200;
-  for (const [clave, valor] of Object.entries(guardada)) {
-    if (!(clave in CLAVES_CFG)) continue;
-    setTimeout(() => conexion.escribir(cmd.cfg(clave, valor)), retraso);
-    retraso += 60;
+  try {
+    const guardada = await almacen.leerConfig();
+    let retraso = 200;
+    for (const [clave, valor] of Object.entries(guardada)) {
+      const validada = validarCfg(clave, valor);
+      if (validada.error) continue;
+      setTimeout(() => {
+        if (actual === generacion) conexion.escribir(cmd.cfg(clave, validada.valor));
+      }, retraso);
+      retraso += 60;
+    }
+  } catch (error) {
+    log(`No se pudo recuperar la configuración guardada: ${error.message}`);
   }
-});
-
-agregador.on("inspeccion", async (doc) => {
-  await almacen.guardarInspeccion(doc);
-  log(`Inspección ${doc.placa}: ${doc.resultado.toUpperCase()} (${(doc.duracion_ms / 1000).toFixed(1)} s)`);
-  io.emit("inspeccion", doc);
-  io.emit("estado", estado());
 });
 
 const PUERTO_WEB = Number(process.env.PORT) || 3000;
-server.listen(PUERTO_WEB, () => {
-  log(`Panel web: http://localhost:${PUERTO_WEB}`);
+const HOST_WEB = simulador ? undefined : "127.0.0.1";
+server.listen(PUERTO_WEB, HOST_WEB, () => {
+  log(`Panel web: http://${HOST_WEB ?? "localhost"}:${PUERTO_WEB}`);
   log(simulador ? `Modo SIMULADO (velocidad ×${simulador.velocidad})` : `Abriendo ${conexion.descripcion}…`);
   conexion.abrir();
 });

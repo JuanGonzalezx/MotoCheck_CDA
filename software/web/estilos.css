@@ -254,3 +254,61 @@ dialog .tabla-tarjeta { box-shadow: none; }
   .superior { padding: 0 1.2rem; }
   .contenido { padding: 1.6rem 1.4rem 2.4rem; }
 }
+
+/* ---------- Inspección en vivo ---------- */
+[hidden] { display: none !important; }
+:where(button, summary, a):focus-visible { outline: 2px solid var(--proceso); outline-offset: 3px; }
+.mando { gap: .8rem 1.15rem; padding: .95rem 1.1rem; }
+.mando-etiqueta { font-size: .9rem; font-weight: 500; }
+.mando .estado-linea { height: auto; min-height: 46px; padding-block: .5rem; background: var(--fondo); }
+.mando .estado-linea strong { font-size: .9rem; }
+.mando .boton-primario { background: #a74410; border-color: #a74410; }
+.mando .boton-primario:not(:disabled):hover { background: #8f3509; border-color: #8f3509; }
+.mando .mensaje { flex-basis: 100%; margin: 0; min-height: 0; }
+.mando .mensaje:empty { display: none; }
+
+.inspeccion-rejilla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(252px, 330px); gap: 1rem; align-items: start; }
+.tarjeta-maqueta { padding: 1rem; min-width: 0; }
+.tarjeta-maqueta .tarjeta-cabeza h2, .panel-estaciones h2 { font-size: 1.08rem; letter-spacing: -.01em; }
+.tarjeta-maqueta .sutil { margin: .26rem 0 0; }
+.indicador-ciclo { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: .3rem .65rem; font-size: .83rem; font-variant-numeric: tabular-nums; }
+.indicador-ciclo strong { background: var(--marca-suave); color: #8d3709; padding: .25rem .48rem; border-radius: 6px; letter-spacing: .05em; }
+.indicador-ciclo span { white-space: nowrap; color: var(--sutil); }
+.maqueta-espera { min-height: 16rem; margin: 0; padding: 1rem; display: grid; place-items: center; border-radius: 10px; background: var(--fondo); color: var(--sutil); text-align: center; }
+.tarjeta-maqueta .progreso { grid-template-columns: repeat(3, 1fr); margin-top: .75rem; }
+.panel-estaciones { min-width: 0; }
+.panel-estaciones h2 { margin: .25rem 0 .7rem; }
+.panel-estaciones .estaciones { grid-template-columns: 1fr; gap: .65rem; }
+.panel-estaciones .estacion { min-height: 112px; padding: .78rem .85rem .78rem 1rem; gap: .15rem; }
+.panel-estaciones .estacion::before { inset: 0 auto 0 0; width: 3px; height: auto; }
+.panel-estaciones .estacion-cabeza { gap: .5rem; flex-wrap: wrap; }
+.panel-estaciones .estacion-cabeza > div { flex: 1 1 8rem; }
+.panel-estaciones .estacion h3 { margin: 0; }
+.panel-estaciones .icono { width: 31px; height: 31px; }
+.panel-estaciones .icono svg { width: 18px; height: 18px; }
+.panel-estaciones .num { display: block; font-size: .7rem; letter-spacing: .025em; text-transform: none; }
+.panel-estaciones .estacion .chip { align-self: center; }
+.panel-estaciones .valor { margin-top: .25rem; font-size: 1.55rem; font-weight: 750; }
+.panel-estaciones .estacion.ok .chip { color: #08632d; }
+.panel-estaciones .estacion.falla .chip { color: #b02020; }
+.registro-ciclo summary { cursor: pointer; font-weight: 650; }
+.registro-ciclo summary .sutil { margin-left: .5rem; font-weight: 400; }
+.registro-ciclo > .eventos { margin-top: .65rem; }
+
+@media (max-width: 1140px) {
+  .inspeccion-rejilla { grid-template-columns: 1fr; }
+  .panel-estaciones .estaciones { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .panel-estaciones .estaciones { grid-template-columns: 1fr; }
+  .mando .campo, .mando .boton { flex: 1 1 100%; }
+  .mando .boton { justify-content: center; }
+  #placa { width: 100%; }
+  .superior .miga { display: none; }
+  .superior-acciones { width: 100%; justify-content: space-between; gap: .45rem; }
+  .superior .boton { padding-inline: .7rem; font-size: .85rem; }
+  .superior .chip-fase { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paso.proceso, .esqueleto td span { animation: none; }
+}

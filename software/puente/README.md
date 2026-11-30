@@ -14,14 +14,16 @@ cp .env.example .env      # en Windows: copy .env.example .env
 npm run simular
 ```
 
-Abrir http://localhost:3000. Un Arduino virtual responde igual que el real. En "En vivo" se pueden activar fallas (faro débil, rueda frenada, atasco…) para probar los rechazos.
+Abre http://127.0.0.1:3000. En **En vivo** puedes iniciar una inspección, seguirla en la maqueta 3D y activar fallas de prueba.
 
 ## Con el Arduino (placa UNO+WiFi)
 
-1. Con los DIP **3 y 4 en ON**, cargar `firmware/motocheck_uno` desde Arduino IDE (ver `docs/specs/firmware.md`) y **cerrar el monitor serie**, porque solo un programa puede usar el puerto a la vez.
-2. Ver qué puerto es el Arduino: `npm run puertos` (el que diga CH340 o "wch").
-3. En `.env`, poner `SERIAL_PORT=COM6` (o el que aparezca) y, si se quiere guardar en la nube, `MONGODB_URI=…` (ver `docs/specs/datos.md`).
-4. `npm start` y abrir http://localhost:3000.
+1. Sigue el [procedimiento de carga](../../AGENTS.md) de `firmware/motocheck_uno` si necesitas actualizar el Arduino. Cierra la consola serie antes de abrir el puente.
+2. Comprueba el puerto con `npm run puertos`. Para la maqueta del laboratorio, configura `SERIAL_PORT=COM11` en `.env` y conserva `SERIAL_BAUD=115200`.
+3. Ejecuta `npm start` y abre http://127.0.0.1:3000. Coloca el vehículo al inicio, comprueba el recorrido y espera el estado **Lista para inspeccionar**.
+4. Introduce la placa y selecciona **Iniciar inspección**. El panel muestra las mediciones a medida que llegan y permite enviar **Detener** durante el recorrido.
+
+El movimiento 3D entre estaciones es una estimación según los tiempos configurados. Las paradas, el despliegue de los servos y los resultados se sincronizan con los eventos del controlador.
 
 ## Pruebas
 
