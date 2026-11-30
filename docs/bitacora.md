@@ -53,4 +53,4 @@ Formato:
 
 ## 2026-11-30 — Codex y equipo de laboratorio
 - El Arduino con el sketch de diagnóstico se identificó en `COM8` (USB-SERIAL CH340). La consola de COM8 confirmó el mensaje de arranque de MotoCheck.
-- Con el motor 2 separado de la bornera `OUT1/OUT2`, se envió `b 120` durante 1,2 s y luego `b 0`. El equipo confirmó que la banda 1 giró y se detuvo. El motor 2 quedó pendiente de comprobar por separado.
+- Se enviaron dos pulsos de `b 120` de 1,2 s y 4 s, cada uno seguido por `b 0`. Después de las pruebas, el equipo aclaró que ambos motores, incluido el motor 2 original, siguieron conectados en paralelo a `OUT1/OUT2` en los dos pulsos. Los dos vibraron y ninguno giró. Quedó pendiente verificar el movimiento de la banda 1 con su motor solo y comprobar por separado el motor 2 y su cableado.
